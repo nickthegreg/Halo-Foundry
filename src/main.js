@@ -46,7 +46,7 @@ function pay(c,sg){for(const k in c)S.inv[k]=(S.inv[k]||0)+sg*c[k]}
 function missing(c){const m=[];for(const k in c){const h=S.inv[k]||0;if(h<c[k])m.push((c[k]-h)+' '+ITEMS[k].s)}return m.join(', ')}
 function countOf(t){let n=0;for(const b of S.bs.values())if(b.t===t)n++;return n}
 // Anything priced in Ember shards climbs Fibonacci-style with each one you own: 1, 1, 2, 3, 5, 8…
-function costOf(t,n){const c0=costOf0(t,n),bc=bm('cost',1.06)*(voyPath()==='heavy'&&t!=='wreck'?1+.5*roadPen():1);if(t==='wreck'){const m=1+.5*Math.max(0,((S.moon&&S.moon.r)||1)-1);for(const k in c0)c0[k]=Math.round(c0[k]*m)}if(bc!==1)for(const k in c0)if(k!=='ember')c0[k]=Math.ceil(c0[k]*bc);return c0}
+function costOf(t,n){const c0=costOf0(t,n),bc=bm('cost',1.06)*(t!=='wreck'?Math.pow(1+.5*roadPen(),roadLv('heavy')):1);if(t==='wreck'){const m=1+.5*Math.max(0,((S.moon&&S.moon.r)||1)-1);for(const k in c0)c0[k]=Math.round(c0[k]*m)}if(bc!==1)for(const k in c0)if(k!=='ember')c0[k]=Math.ceil(c0[k]*bc);return c0}
 function costOf0(t,n){if(ssLv('lfit')&&(t==='splitter'||t==='sorter'||t==='junction'))return {};const c=Object.assign({},B[t].cost||{});if((t==='rail'||t==='railterm'||t==='pylon')&&ssLv('rails'))for(const q in c)c[q]=Math.max(1,Math.ceil(c[q]*(1-.25*ssLv('rails'))));if(c.ember){let a=c.ember,b=c.ember;const k=n==null?countOf(t):n;for(let i=0;i<k;i++){const q=a+b;a=b;b=q}c.ember=a;if(t==='deepdrill'&&k<nupLv('grant'))delete c.ember}const off=Math.min(.5,.05*cmdLv('architect')+relStat('cost')/100);if(off)for(const q in c)c[q]=Math.max(1,Math.ceil(c[q]*(1-off)));return c}
 // Upgrade costs: hand-set early levels, then each further level costs the last one times `grow`
 function tierCost(T,grow,L){if(L<T.length)return T[L];const c={},m=Math.pow(grow,L-T.length+1),last=T[T.length-1];for(const k in last)c[k]=Math.round(last[k]*m/10)*10;return c}
@@ -60,10 +60,10 @@ const UPG={
   haul:{n:'Long haul',max:10,d:'Offline time counts longer: +4 hours per level, from 8 hours up to 48.',cost:L=>tierCost(HAUL_COST,4,L),eff:L=>`${8+4*L} h now${L<10?`, ${12+4*L} h next`:''}`},
   vein:{n:'Deep veins',d:'Drills pull more from every tile, so ferrite, cuprite and silica patches last 1.5× longer per level. Carbon isn’t affected.',cost:L=>tierCost(VEIN_COST,7,L),eff:L=>`×${Math.pow(1.5,L).toFixed(2)} now, ×${Math.pow(1.5,L+1).toFixed(2)} next`}
 };
-function ssLv(k){const v=(S&&S.ss&&S.ss[k])||0;return k==='dense'&&S&&S.voy&&S.voy.path==='float'&&isCamp()?Math.max(v,1):v}
-function minDn(){return voyPath()==='float'?1:0}
+function ssLv(k){const v=(S&&S.ss&&S.ss[k])||0;return k==='dense'&&S&&S.voy&&isCamp()&&roadLv('float')?Math.max(v,Math.min(2,roadLv('float'))):v}
+function minDn(){return Math.min(2,roadLv('float'))}
 // Low-gravity Road mastery makes its forced Dense cheaper; everywhere else Dense costs 5 inputs in 1.5× the time
-function applyGrav(){const L=voyPath()==='float'?hl('mastery'):0;TIN[1]=5-[0,1,1,2,2,3][L];TT[1]=1.5-.1*L}
+function applyGrav(){const f=roadLv('float'),L=f?hl('mastery'):0;TIN[1]=5-[0,1,1,2,2,3][L];TT[1]=1.5-.1*L;const L2=f>=2?L:0;TIN[2]=20-[0,2,3,5,6,8][L2];TT[2]=2.25-.15*L2}
 function nupLv(k){return (S&&S.nup&&S.nup[k])||0}
 function relN(k){let n=0;for(const r of (S&&S.relics)||[])if(r===k)n++;return n}
 // ---------- late game (main game, from ascension 2) ----------
@@ -122,7 +122,7 @@ const NO_DUP=['nova','ember'];
 function dupN(){const d=dupP();return Math.floor(d)+(Math.random()<d%1?1:0)}
 function coreKW(){return CORE_GEN*(1+.2*ascN())*rp('core')}
 function drillR(t){return B[t].r+(t==='deepdrill'?nupLv('reach'):0)}
-function drillMult(b){return (voyPath()==='heavy'?1-.4*roadPen():1)*(B[b.t].mult||1)*(b.t==='deepdrill'?1+.2*nupLv('bore'):1)*rp('drill')*(modOn('thin')?1.5:1)*(b.ore==='voidstone'&&ssLv('vsight')?1.5:1)*(b.ore==='voidstone'&&b.t==='deepdrill'&&nupLv('lens')?1.5:1)*(1+.1*orbLv('harvest'))*bm('drill',.95)*(1+mkB('drill'))}
+function drillMult(b){return Math.pow(1-.4*roadPen(),roadLv('heavy'))*(B[b.t].mult||1)*(b.t==='deepdrill'?1+.2*nupLv('bore'):1)*rp('drill')*(modOn('thin')?1.5:1)*(b.ore==='voidstone'&&ssLv('vsight')?1.5:1)*(b.ore==='voidstone'&&b.t==='deepdrill'&&nupLv('lens')?1.5:1)*(1+.1*orbLv('harvest'))*bm('drill',.95)*(1+mkB('drill'))}
 function oreUse(b){return (b.t==='deepdrill'?.5*Math.pow(.85,nupLv('thrift')):1)*(modOn('thin')?2:1)}
 // Deep veins doesn't apply to carbon
 function veinMul(o){return Math.pow(1.5,o==='carbon'?0:(S.up&&S.up.vein)||0)*(1+seedOreB())*rp('ore')*((o==='voidstone'||o==='starsand')&&orbDone('survey')?1.5:1)*(orbDone('surv2')?1.25:1)*bm('ore',.92)*(1+galPerk('ore'))*(1+.5*hl('bounty'))}
@@ -427,7 +427,7 @@ function dayPhase(){return (S.time/(DAY_LEN*starP('day'))+0.18)%1}
 function daylight(){if(modOn('eternal'))return 1;return Math.max(0,Math.min(1,Math.sin(dayPhase()*Math.PI*2)*1.3+(modOn('longnight')?-.15:.5)))}
 
 function sim(dt){
-  S.time+=dt;statTick(dt);BV=BELT_V*(1+.2*((S.up&&S.up.belt)||0))*rp('belt')*(modOn('lowg')?1.5:1)*(1+rungSum('belt'))*(1+.05*orbLv('flow'))*bm('belt',.95)*(1+mkB('belt'))*(voyPath()==='heavy'?1-.4*roadPen():1)*(1+.15*hl('current'));
+  S.time+=dt;statTick(dt);BV=BELT_V*(1+.2*((S.up&&S.up.belt)||0))*rp('belt')*(modOn('lowg')?1.5:1)*(1+rungSum('belt'))*(1+.05*orbLv('flow'))*bm('belt',.95)*(1+mkB('belt'))*Math.pow(1-.4*roadPen(),roadLv('heavy'))*(1+.15*hl('current'));
   const day=daylight();
   const sday=orbDone('tether')?Math.max(day,.5):day;
   let demand=0,solar=S.petals*petalKW()+(S.lat||0)*latticeKW(),cap=0;const comb=[];
@@ -1036,8 +1036,8 @@ function goalTick(dt){goalAcc+=dt;if(goalAcc<1)return;goalAcc=0;objTick();achTic
 function pulseSpd(){let v=11*bm('pulse',.92)*rp('pulse')*(modOn('lowg')?2:1)*(orbDone('prefab')?1.5:1)*(orbDone('orelays')?2:1);for(let i=0;i<Math.min(S.gt,RUNGS.length);i++)if(RUNGS[i].spd)v*=RUNGS[i].spd;return v}
 // Uplinks: 4 items/s beside the Core, slowing with distance, while power draw climbs 3 kW per tile
 function coreDist(b){return Math.hypot(b.x+.5-CX,b.y+.5-CY)}
-function uplinkRate(b){return (voyPath()==='heavy'?1-.5*roadPen():1)*4*rp('up')*(orbDone('bulk')?1.5:1)/(1+Math.max(0,coreDist(b)-3)/8)}
-function uplinkPw(b){return Math.round((60+3*coreDist(b))*(voyPath()==='heavy'?1+2*roadPen():1))}
+function uplinkRate(b){return Math.pow(1-.5*roadPen(),roadLv('heavy'))*4*rp('up')*(orbDone('bulk')?1.5:1)/(1+Math.max(0,coreDist(b)-3)/8)}
+function uplinkPw(b){return Math.round((60+3*coreDist(b))*Math.pow(1+2*roadPen(),roadLv('heavy')))}
 function pulseSlots(){return 1+(S.ms>=TUT?1:0)+(S.gt>=5?1:0)+ssLv('xpulse')}
 function rungSum(k){let n=0;for(let i=0;i<S.gt;i++)n+=rung(i)[k]||0;return n}
 function gridMul(){return (1+.15*hl('tempo'))*echoMul()*(1+.01*nupLv('forge'))*(1+.05*slLv('forge'))*(1+galPerk('spd'))*bm('fab',.96)*(1+mkB('spd'))*(1+rungSum('oc'))*(1+.05*repLv('overcharge'))*(1+.03*cmdLv('industrialist'))*(1+.03*(S.ft||0))*(1+.03*crownLv('overdrive'))*rp('spd')*(1+.02*ringN())*(1+.05*orbLv('orbover'))}
@@ -1239,8 +1239,11 @@ function voyTime(){return isCamp()?1+.5*voyN():1}
 function paceMul(){return 1+.01*helmLv('pace')}
 function helmLv(k){return (S&&S.voy&&S.voy.helm&&S.voy.helm[k])||0}
 function curStar(){const v=S&&S.voy;if(!v)return null;return PATHS[v.path]||STARS[v.star]||null}
-function starP(k){const st=isCamp()?curStar():null;return st&&st[k]!=null?st[k]:1}
+function starP(k){if(!isCamp())return 1;const rd=voyRoads();let m=1,any=false;for(const r in rd)if(PATHS[r]&&PATHS[r][k]!=null){m*=Math.pow(PATHS[r][k],rd[r]);any=true}if(any)return m;const st=curStar();return st&&st[k]!=null?st[k]:1}
 function voyPath(){return isCamp()&&S.voy&&PATHS[S.voy.path]?S.voy.path:null}
+// Roads stack: every road you've taken stays with you, and taking one again doubles it up (older saves: just the current road)
+function voyRoads(){const v=S&&S.voy;if(!v)return {};if(v.roads)return v.roads;return PATHS[v.path]?{[v.path]:1}:{}}
+function roadLv(k){return isCamp()?(voyRoads()[k]||0):0}
 // Starship unlocks once you've closed a Halo Ring and a Dyson shell, on any moon
 function voyReady(){return (S.ringWins||0)>=1&&((S.starlight||0)>0||Object.values(S.sl||{}).some(v=>v>0))}
 function voyCharts(){return Math.floor(Math.cbrt(lifeSeeds()+ascSeeds())*(1+.1*voyN())*starP('charts'))+iridCharts()}
@@ -1264,10 +1267,13 @@ function voyTab(){const v=S.voy||{},L=megaSt('starship'),st=curStar();
   h+=`<p class="guide">Iridium delivered to the Core: <strong>${(S.irid||0).toLocaleString()}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (each costs more: the next needs ${iridNext()?iridNext().toLocaleString()+' more':'nothing, you’re at the limit of '+IRID_CHART_MAX}; up to ${IRID_CHART_MAX} per Voyage).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
   if(voyN()||(v.charts||0))h+=helmMenu();
   return h}
+function roadSummary(){const rd=voyRoads(),ks=Object.keys(rd).filter(k=>PATHS[k]&&rd[k]);return ks.length?`So far you carry: <b>${ks.map(k=>PATHS[k].n+(rd[k]>1?' ×'+rd[k]:'')).join(', ')}</b>.`:''}
+function roadNext(k,n){if(n<2)return '';if(k==='float')return n>=3?' <b>Already at the floor: nothing can run below Packed.</b> The rewards still double.':' <b style="color:#ff9a9a">Danger: taken twice, Packed becomes the minimum. Every dig and craft takes 20 inputs and 2.25× the time for an item worth 4. Only try this with a lot of bonuses behind you.</b>';
+  const p=roadPen();return ` <b style="color:#ff9a9a">Taken ${n} times: conveyors and drills at ${Math.round(Math.pow(1-.4*p,n)*100)}% speed, Uplinks at ${Math.round(Math.pow(1-.5*p,n)*100)}% for ${Math.round(Math.pow(1+2*p,n)*10)/10}× power, buildings ${Math.round(Math.pow(1+.5*p,n)*100)}% of the price.</b>`}
 function showStarPick(){
   openModal(`<span class="eyebrow">Voyage ${voyN()+1}</span><h1>Choose your road</h1><p>You’ll arrive with <strong>${voyCharts()} Starcharts</strong> and start the whole game over on a new moon. Your Relics, achievements and blueprints come with you; everything else stays behind. Moons out here are sparser than home, so you’ll be mining asteroids before long.</p>
-  <div class="ms" style="border:1px solid #ff9a5a"><div class="ms-unl"><b>Choose carefully.</b> Your road lasts the whole Voyage, every ascension, until you Voyage again. The Low-gravity moon is <b>much harder</b>: everything runs Dense at full cost, so it eats ore and parts 2.5× as fast. Pick it for double the rewards if you want a real challenge. For a gentler run, take the Heavy world.</div></div>
-  <div class="ms-list">${Object.keys(PATHS).map(k=>{const P=PATHS[k];return `<div class="ms cur"><div class="ms-top"><h4><span style="color:${P.col}">●</span> ${P.n}</h4><span class="st">${P.hard?'Hard · ×2 rewards':'Gentler'}</span></div><div class="ms-unl">${P.d}</div><button class="btn${P.hard?'':' primary'}" data-voy="${k}">Set course</button></div>`}).join('')}</div>
+  <div class="ms" style="border:1px solid #ff9a5a"><div class="ms-unl"><b>Choose carefully. Roads stack.</b> Every road you take stays with you for good: take each once and you live with both. Take the same road twice and its effects double up. ${roadSummary()}</div></div>
+  <div class="ms-list">${Object.keys(PATHS).map(k=>{const P=PATHS[k],n=roadLv(k)+1;return `<div class="ms cur"><div class="ms-top"><h4><span style="color:${P.col}">●</span> ${P.n}${n>1?' '+['','','II','III','IV'][Math.min(4,n)]:''}</h4><span class="st">${P.hard?`Hard · ×${Math.pow(2,n)} rewards`:'Gentler'}</span></div><div class="ms-unl">${P.d}${roadNext(k,n)}</div><button class="btn${P.hard?'':' primary'}" data-voy="${k}">Set course</button></div>`}).join('')}</div>
   <div class="actions"><button class="btn" data-ascopen>Not yet</button></div>`)}
 function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
   const v=S.voy||{n:0,charts:0,total:0,helm:{}},got=voyCharts(),H=v.helm||{},hl=x=>H[x]||0;
@@ -1277,7 +1283,7 @@ function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
     free:hl('crate')?{drill:4,smelter:4,fab:2}:{},relics:S.relics||[],relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,
     cmd:hl('command')?S.cmd||{}:{},cmdBank:hl('command')?(S.cmdBank||0)+constN(S.petals):0,cmdSpent:hl('command')?S.cmdSpent||0:0,
     asc:{n:0,seeds:0,total:0},up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,ascHint:1},seen:{},bs:[],fromCode:1,ss,nup,ach:S.ach||{},
-    voy:{n:v.n+1,charts:(v.charts||0)+got,total:(v.total||0)+got,helm:H,path:k,hist:[...(v.hist||[]),{path:v.path||v.star||'home',seeds:lifeSeeds()+ascSeeds()}]}};
+    voy:{n:v.n+1,charts:(v.charts||0)+got,total:(v.total||0)+got,helm:H,path:k,roads:(()=>{const r=Object.assign({},voyRoads());r[k]=(r[k]||0)+1;return r})(),hist:[...(v.hist||[]),{path:v.path||v.star||'home',seeds:lifeSeeds()+ascSeeds()}]}};
   start(d);GALP=null;cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,PATHS[k].col,80);sfx('fanfare');
   const rv=[runeGrant('r'),runeGrant('r')];
   setTimeout(()=>openModal(`<span class="eyebrow">Voyage ${S.voy.n}</span><h1>${PATHS[k].n}</h1><p>Two runes came with you: ${rv.map(runeName).join(' and ')}. You now have ${runeSlots()} rune slots.</p><p>The Starship settles into orbit around a new sun, and the foundry wakes on a moon no one has touched. You have <strong>${S.voy.charts} Starcharts</strong> to spend in the Helm (Powers → Ascension → Voyage).</p><p>${PATHS[k].d}</p><p>Ore patches are scarcer out here. Once you sign the Grid Charter you can build a <strong>Barge Dock</strong> and mine the asteroids that pass by, and now and then a small one lands on the moon itself.</p><button class="btn primary" data-close>Begin again</button>`),900)}
@@ -3678,7 +3684,8 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const wx=s2wx(e.clientX),wy=s2wy(e.clientY);cam.z=Math.max(10,Math.min(84,cam.z*Math.exp(-e.deltaY*.0015)));cam.x=wx-(e.clientX-VW/2)/cam.z;cam.y=wy-(e.clientY-VH/2)/cam.z;clampCam()},{passive:false});
 window.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
-  if(e.key==='r'||e.key==='R'){if(sel&&B[sel.t].dir&&tool==='inspect'){sel.d=(sel.d+1)&3;dirty=true}else{rot=(rot+1)&3;rotTurns++;updateRot();elRot.querySelector('svg').style.transform=`rotate(${rotTurns*90}deg)`}}
+  if((e.key==='r'||e.key==='R')&&tool==='paste'&&PASTE){const rb=elPB.querySelector('[data-pb="rot"]');if(rb)rb.click()}
+  else if(e.key==='r'||e.key==='R'){if(sel&&B[sel.t].dir&&tool==='inspect'){sel.d=(sel.d+1)&3;dirty=true}else{rot=(rot+1)&3;rotTurns++;updateRot();elRot.querySelector('svg').style.transform=`rotate(${rotTurns*90}deg)`}}
   else if(e.key==='Escape'){if(!elModal.hidden)closeModal();else{setTool('inspect');closeSheet()}}
   else if(/^[0-9]$/.test(e.key)){const i=(+e.key+9)%10;if(TOOLS[i])setTool(TOOLS[i])}
   else if(e.key==='x'||e.key==='X')setTool('remove');
@@ -4423,7 +4430,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={dupP:()=>dupP(),tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.

@@ -1,6 +1,11 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:98,date:'2026-11-30',title:'Roads stack',items:[
+    'Voyage roads now stack. Every road you take stays with you: take each once and you live with both. Take the same road twice and it doubles up: Low-gravity II makes Packed the minimum (with four times the rewards), and Heavy world II stacks its slowdowns and costs again.',
+    'The road picker shows the roads you carry and exactly what taking one again would mean.',
+    'On a computer, R now rotates a blueprint while you’re placing it.'
+  ]},
   {n:97,date:'2026-11-30',title:'Runes',items:[
     'New for Voyagers: Runes. 26 trade-offs to collect and wear, from Haste (+15% machine speed, −10% ore) to the Legendary Iron Crown. Each gives a strong bonus and asks something back.',
     'Wear one more rune for each Voyage you’ve made, and buy up to two more slots in the Helm. Find one every time you Ascend during a Voyage, two when you Voyage, and a Legendary for slaying the Tarrasque. Extra copies make a rune’s bonus 1.5× and 2× as strong.',
