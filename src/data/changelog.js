@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:99,date:'2026-11-30',title:'Road mastery reined in',items:[
+    'Road mastery now takes away at most half of a road’s penalty at level 5, instead of all of it. Heavy world at mastery 5: conveyors and drills at 80% speed, Uplinks at 75% for twice the power, buildings 25% dearer. Low-gravity Dense: 4 inputs and 1.25× the time at mastery 5. Packed is unchanged: 20 inputs down to 12.'
+  ]},
   {n:98,date:'2026-11-30',title:'Roads stack',items:[
     'Voyage roads now stack. Every road you take stays with you: take each once and you live with both. Take the same road twice and it doubles up: Low-gravity II makes Packed the minimum (with four times the rewards), and Heavy world II stacks its slowdowns and costs again.',
     'The road picker shows the roads you carry and exactly what taking one again would mean.',

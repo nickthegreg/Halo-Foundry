@@ -27,7 +27,7 @@ export const HELM={
   pace:{br:'Foundry',n:'Pace',max:10,cost:L=>8+6*L,d:'The whole moon runs 1% faster per level: machines, conveyors, power, days and asteroids all keep the quicker time, and so does offline progress. It’s the one way to push a conveyor past 30 items a second.'},
   echoes:{br:'Foundry',n:'Echoes',max:5,cost:L=>8+8*L,d:'Every moon you’ve left this Voyage hums along with you: +2% machine speed and +2% Starseeds per moon left, per level (up to 40 moons).'},
   // The road: soften the road you chose
-  mastery:{br:'The road',n:'Road mastery',max:5,cost:L=>10+10*L,d:'Each level takes a fifth off your road’s penalty. Heavy world: conveyors, drills and Uplinks less slowed, buildings less dear. Low-gravity moon: dense digs and crafts need fewer inputs and less time. The road’s rewards stay the same.'},
+  mastery:{br:'The road',n:'Road mastery',max:5,cost:L=>10+10*L,d:'Softens every road you carry; at level 5 half of each penalty is gone. Heavy world: conveyors, drills and Uplinks less slowed, buildings less dear. Low-gravity: Dense and Packed digs and crafts need fewer inputs and less time. The roads’ rewards stay the same.'},
   // Ascending
   oldlight:{br:'Ascending',n:'Old light',max:10,cost:L=>5+3*L,d:'+15% Starseeds when you Ascend, per level.'},
   wider:{br:'Ascending',n:'Wider choice',max:2,cost:L=>[12,30][L],d:'One more Relic to choose from every time you pick a Relic, per level.'},

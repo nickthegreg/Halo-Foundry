@@ -63,7 +63,7 @@ const UPG={
 function ssLv(k){const v=(S&&S.ss&&S.ss[k])||0;return k==='dense'&&S&&S.voy&&isCamp()&&roadLv('float')?Math.max(v,Math.min(2,roadLv('float'))):v}
 function minDn(){return Math.min(2,roadLv('float'))}
 // Low-gravity Road mastery makes its forced Dense cheaper; everywhere else Dense costs 5 inputs in 1.5× the time
-function applyGrav(){const f=roadLv('float'),L=f?hl('mastery'):0;TIN[1]=5-[0,1,1,2,2,3][L];TT[1]=1.5-.1*L;const L2=f>=2?L:0;TIN[2]=20-[0,2,3,5,6,8][L2];TT[2]=2.25-.15*L2}
+function applyGrav(){const f=roadLv('float'),L=f?hl('mastery'):0;TIN[1]=5-[0,0,0,1,1,1][L];TT[1]=1.5-.05*L;const L2=f>=2?L:0;TIN[2]=20-[0,2,3,5,6,8][L2];TT[2]=2.25-.15*L2}
 function nupLv(k){return (S&&S.nup&&S.nup[k])||0}
 function relN(k){let n=0;for(const r of (S&&S.relics)||[])if(r===k)n++;return n}
 // ---------- late game (main game, from ascension 2) ----------
@@ -1232,7 +1232,8 @@ function hl(k){return isCamp()?helmLv(k):0}
 function echoN(){return Math.min(40,pastMoons().length)}
 function echoMul(){return 1+.02*hl('echoes')*echoN()}
 // Road mastery: each level takes a fifth off the road's penalty (pen=1 at no mastery, 0 at full)
-function roadPen(){return 1-.2*hl('mastery')}
+// Road mastery takes away at most half of a road's penalty (a tenth per level)
+function roadPen(){return 1-.1*hl('mastery')}
 // Each Voyage makes every craft and smelt take 50% longer, so a late factory needs more machines
 function voyTime(){return isCamp()?1+.5*voyN():1}
 // Helm · Pace: the whole moon's clock runs a little faster
