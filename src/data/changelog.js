@@ -1,6 +1,13 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:100,date:'2026-11-30',title:'Rune families',items:[
+    'Six new runes that change the rules: Night Owl (machines twice as fast at night, half by day), Momentum (machines speed up the longer they run without stopping), Gravity Well, Tidal Pull, Hoarder and Echo.',
+    'Rune families: wear two or three Fire, Earth, Star, Motion or Twin runes for a set bonus, like Deep Drills digging bedrock twice as fast (Earth) or an extra Relic choice (Star).',
+    'Fuse three copies of a rune into a Gilded rune: one rarity higher, with three times the bonus and the same price.',
+    'Runes are now picked at the start of each moon: you have 5 minutes, or press Lock in, and they stay set until you Ascend.',
+    'Each finished megaproject has a 50% chance to turn up a rune.'
+  ]},
   {n:99,date:'2026-11-30',title:'Road mastery reined in',items:[
     'Road mastery now takes away at most half of a road’s penalty at level 5, instead of all of it. Heavy world at mastery 5: conveyors and drills at 80% speed, Uplinks at 75% for twice the power, buildings 25% dearer. Low-gravity Dense: 4 inputs and 1.25× the time at mastery 5. Packed is unchanged: 20 inputs down to 12.'
   ]},

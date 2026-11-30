@@ -4,7 +4,7 @@ import {genGalaxy,moonSeedMul,QUADS,BANDS,bandOf,SPECIALS,BIAS,GAL_RINGS} from '
 import {FIRST_STEPS,HOWTO,FAQ} from './data/guide.js';
 import {STARS,PATHS,VOY_THIN,HELM,AST_KINDS,IRID_PER_CHART,DOCK_UP} from './data/voyage.js';
 import {LB_URL} from './data/leaderboard.js';
-import {RUNES,RUNE_LBL} from './data/runes.js';
+import {RUNES,RUNE_LBL,RUNE_FAM} from './data/runes.js';
 import {CLIENTS,TIMED_SIZES,OBJECTIVES,OBJ_BONUS,OBJ_ALL,BANES,ACH} from './data/goals.js';
 import {EV,CANDY_UP} from './data/event.js';
 import {makeDefense} from './defense.js';
@@ -89,24 +89,41 @@ function modOn(k){return !!S&&(S.mod===k||(!!S.mods&&S.mods.includes(k)))}
 function moonSp(k){return !!S&&isCamp()&&!!S.moon&&S.moon.sp===k}
 function chal(){return S&&S.ch?CHALLENGES[S.ch]:null}
 // Sum of one relic stat over this game's relics, plus challenge relics (main game only)
-function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};if(S&&isCamp()&&voyN()>=1)for(const id of runeEq())v+=runeFx(id,k);for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
+function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};if(S&&isCamp()&&voyN()>=1){for(const id of runeEq())v+=runeFx(id,k);v+=famStat(k)}for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
 function rp(k){return 1+relStat(k)/100}
 // ---------- Runes: chosen trade-offs, from your first Voyage on. Kept per save slot in META.runes ----------
 function runeData(){META.runes=META.runes||{};return META.runes[CUR]=META.runes[CUR]||{own:{},eq:[]}}
 function runeSlots(){return voyN()<1?0:Math.min(6,1+voyN()+helmLv('glyph'))}
-const RUNE_RANK=[1,1.5,2];
-function runeRank(id){return Math.max(1,Math.min(3,runeData().own[id]||0))}
-function runeFx(id,k){const f=RUNES[id]&&RUNES[id].fx;if(!f||!f[k])return 0;return f[k]>0?f[k]*RUNE_RANK[runeRank(id)-1]:f[k]}
-function runeEq(){const R0=runeData(),n=runeSlots();return R0.eq.filter(id=>RUNES[id]&&R0.own[id]).slice(0,n)}
+const RUNE_RANK=[1,1.5,2],RUP={c:'r',r:'e',e:'l',l:'l'};
+// a Gilded rune ('g:id') is three copies fused: one rarity higher, upside ×3, same price
+function getR(id){if(!id)return null;if(id.startsWith('g:')){const b=RUNES[id.slice(2)];return b?Object.assign({},b,{n:'Gilded '+b.n,r:RUP[b.r],gild:1}):null}return RUNES[id]||null}
+function runeRank(id){return id.startsWith('g:')?1:Math.max(1,Math.min(3,runeData().own[id]||0))}
+function runeFx(id,k){const R0=getR(id),f=R0&&R0.fx;if(!f||!f[k])return 0;return f[k]>0?f[k]*(R0.gild?3:RUNE_RANK[runeRank(id)-1]):f[k]}
+function runeEq(){const R0=runeData(),n=runeSlots();return R0.eq.filter(id=>getR(id)&&R0.own[id]).slice(0,n)}
+function runeOn(id){if(!S||!isCamp()||voyN()<1)return false;const e=runeEq();return e.includes(id)||e.includes('g:'+id)}
+function famN(f){let n=0;for(const id of runeEq()){const R0=getR(id);if(R0&&R0.fam===f)n++}return n}
+function famStat(k){let v=0;for(const f in RUNE_FAM){const n=famN(f),F=RUNE_FAM[f];if(n>=2&&F.two[k])v+=F.two[k];if(n>=3&&F.three[k])v+=F.three[k]}return v}
 function runeGrant(minR){const ord='crel',lo=ord.indexOf(minR||'c'),pool=Object.keys(RUNES).filter(id=>ord.indexOf(RUNES[id].r)>=lo);let tot=0;for(const id of pool)tot+=RARITY[RUNES[id].r].w;let x=Math.random()*tot,pick=pool[0];
   for(const id of pool){x-=RARITY[RUNES[id].r].w;if(x<=0){pick=id;break}}const R0=runeData();R0.own[pick]=(R0.own[pick]||0)+1;saveMeta();return pick}
-function runeLine(id,full){const f=RUNES[id].fx;return Object.keys(f).map(k=>{const v=full?runeFx(id,k):f[k],a=Math.abs(Math.round(v*10)/10);return `<span style="color:${v>0?'#72e3b2':'#ff9a9a'}">${v>0?'+':'−'}${a}${k==='haul'?' h':'%'} ${RUNE_LBL[k]||k}</span>`}).join(' · ')}
-function runeName(id){return `<span style="color:${RARITY[RUNES[id].r].col}">${RUNES[id].n}</span>`}
-function runeTab(){const R0=runeData(),n=runeSlots(),eq=runeEq(),own=Object.keys(R0.own).filter(id=>RUNES[id]&&R0.own[id]>0).sort((a,b)=>'lerc'.indexOf(RUNES[a].r)-'lerc'.indexOf(RUNES[b].r)||RUNES[a].n.localeCompare(RUNES[b].n));
-  const card=id=>{const on=eq.includes(id),c=R0.own[id];return `<div class="ms${on?' cur':''}"><div class="ms-top"><h4>${runeName(id)}${c>1?` · rank ${runeRank(id)}`:''}</h4><span class="st">${RARITY[RUNES[id].r].n}${c>1?' ×'+c:''}</span></div><div class="ms-unl">${runeLine(id,true)}<br><i>${RUNES[id].d}</i></div><div class="actions"><button class="btn${on?'':' primary'}" data-rune="${id}"${!on&&eq.length>=n?' disabled':''}>${on?'Take off':'Wear'}</button></div></div>`};
-  return `<p class="guide">Runes are trade-offs you choose: each gives a strong bonus and asks something back. Wear up to <strong>${n}</strong> at once (one more slot with each Voyage, and Rune slots in the Helm). You find one every time you Ascend during a Voyage, two when you Voyage, and a Legendary for slaying the Tarrasque. A second and third copy of a rune make its bonus 1.5× and 2× as strong; the price stays the same. Change them whenever you like.</p>
+function runeLine(id,full){const f=getR(id).fx;const parts=Object.keys(f).map(k=>{const v=full?runeFx(id,k):f[k],a=Math.abs(Math.round(v*10)/10);return `<span style="color:${v>0?'#72e3b2':'#ff9a9a'}">${v>0?'+':'−'}${a}${k==='haul'?' h':'%'} ${RUNE_LBL[k]||k}</span>`});return parts.join(' · ')}
+function runeName(id){const R0=getR(id);return `<span style="color:${RARITY[R0.r].col}">${R0.n}</span>`}
+// your loadout is picked at the start of each moon: you have 5 minutes (or until you lock it in) to change it
+function runeLocked(){const R0=runeData();return R0.moon===S.seed&&(R0.locked||(S.time||0)>=(R0.lockAt||0))}
+function runeTab(){const R0=runeData(),n=runeSlots(),eq=runeEq(),lk=runeLocked(),own=Object.keys(R0.own).filter(id=>getR(id)&&R0.own[id]>0).sort((a,b)=>'lerc'.indexOf(getR(a).r)-'lerc'.indexOf(getR(b).r)||getR(a).n.localeCompare(getR(b).n));
+  const card=id=>{const on=eq.includes(id),c=R0.own[id],X=getR(id);return `<div class="ms${on?' cur':''}"><div class="ms-top"><h4>${runeName(id)}${c>1&&!X.gild?` · rank ${runeRank(id)}`:''}</h4><span class="st">${X.fam?`<span style="color:${RUNE_FAM[X.fam].col}">${RUNE_FAM[X.fam].n}</span> · `:''}${RARITY[X.r].n}${c>1?' ×'+c:''}</span></div><div class="ms-unl">${runeLine(id,true)}${X.sp?(Object.keys(X.fx).length?' · ':'')+X.d:''}<br><i>${X.sp?'':X.d}</i></div>
+    <div class="actions">${lk?'':`<button class="btn${on?'':' primary'}" data-rune="${id}"${!on&&eq.length>=n?' disabled':''}>${on?'Take off':'Wear'}</button>`}${!X.gild&&c>=3?`<button class="btn" data-rfuse="${id}">Fuse 3 into Gilded ${X.n}</button>`:''}</div></div>`};
+  const fams=Object.keys(RUNE_FAM).map(f=>{const k=famN(f),F=RUNE_FAM[f];return k>=2?`<span style="color:${F.col}">${F.n} ${k}: ${F.d2}${k>=3&&F.d3?' · '+F.d3:''}</span>`:''}).filter(Boolean).join('<br>');
+  const left=Math.max(0,Math.ceil(((R0.lockAt||0)-(S.time||0))/60));
+  return `<p class="guide">Wear up to <strong>${n}</strong> runes. Two or three from one family add a set bonus; extra copies strengthen a rune, and three fuse into a Gilded one.</p>
+  ${lk?'<p class="guide"><strong>Set for this moon.</strong> You can change your runes again after you Ascend.</p>':`<p class="guide"><strong>Choose your runes for this moon.</strong> They lock in ${left} minute${left===1?'':'s'} into the moon, or when you press Lock in.</p><div class="actions"><button class="btn primary" data-rlock>Lock in</button></div>`}
+  ${fams?`<div class="sec-label">Family bonuses</div><p class="guide">${fams}</p>`:''}
   <div class="sec-label">Worn · ${eq.length} of ${n}</div><div class="ms-list">${eq.length?eq.map(card).join(''):'<p class="guide">None worn.</p>'}</div>
   <div class="sec-label">Your runes · ${own.length}</div><div class="ms-list">${own.filter(id=>!eq.includes(id)).map(card).join('')||'<p class="guide">No more runes yet.</p>'}</div>`}
+function runeMoonStart(){if(!isCamp()||voyN()<1)return;const R0=runeData();if(!R0.init||R0.moon===S.seed)return;R0.moon=S.seed;R0.locked=0;R0.lockAt=(S.time||0)+300;saveMeta();
+  if(Object.keys(R0.own).length)whenIdle(()=>{TAB.asc='runes';showAscension()})}
+// rule-changers
+function momK(b){return runeOn('momentum')?1+Math.min(.3,(b.mom||0)/60*.005):1}
+function runePw(){return (runeOn('momentum')?1.2:1)*(runeOn('echorune')?1.2:1)}
 function runeStarter(){if(!isCamp()||voyN()<1)return;const R0=runeData();if(R0.init)return;R0.init=1;const got=[runeGrant('c'),runeGrant('c'),runeGrant('r'),runeGrant('e')];
   whenIdle(()=>openModal(`<span class="eyebrow">New: Runes</span><h1>Runes</h1><p>Voyagers find runes: trade-offs you choose to wear. Each gives a strong bonus and asks something back.</p><p>To start you off: ${got.map(runeName).join(', ')}.</p><p>Wear them from <strong>Ascension → Runes</strong>. You have ${runeSlots()} slot${runeSlots()===1?'':'s'}.</p><button class="btn primary" data-asctab="runes">See my runes</button>`))}
 function banned(t){const c=chal();return !!((c&&c.ban&&c.ban.includes(t))||(t==='combustor'&&modOn('eternal')))}
@@ -377,6 +394,7 @@ function bCount(){let n=0;for(const b of S.bs.values())if(b.t!=='belt'&&b.t!=='j
 function drillCap(b){return b.t==='deepdrill'?8:1}
 // Deep Drills never run dry: with nothing left in reach they dig bedrock at this share of their speed
 const BEDROCK=.2;
+function bedrockK(){return famN('earth')>=3?.4:BEDROCK}
 function drillHasOut(b){const ts=b.t==='deepdrill'?outPorts(b).map(([d,j])=>edgeTile(b,d,j)):[outTile(b,b.d)];return ts.some(([x,y])=>{const q=at(x,y);return q&&q!==b&&!q.bp})}
 function pushDir(b,t,d,p0){const o=outTile(b,d);const nb=at(o[0],o[1]);if(!nb||nb===b)return false;return accept(nb,t,opp(d),p0)}
 
@@ -457,14 +475,16 @@ function sim(dt){
   goalTick(dt);
   stepPulses(dt);seedTick(dt);trickleTick(dt);
 
+  const MOM=runeOn('momentum');
   for(const b of S.bs.values()){
     if(b.bp)continue;
+    if(MOM){if(b.active)b.mom=(b.mom||0)+dt;else b.mom=0}
     switch(b.t){
       case 'drill':case 'deepdrill':{
         const P=ORE_P[b.ore];
         b.active=b.out<drillCap(b)&&!b.dep&&!b.wait&&drillHasOut(b);
         const deep=b.t==='deepdrill';
-        if(b.active){b.prog+=dt*sat*P.rate*drillMult(b)*(b.bed?BEDROCK:1);b.ang+=dt*sat*(3+P.rate*3)*(b.bed?.4:1);
+        if(b.active){b.prog+=dt*sat*P.rate*drillMult(b)*momK(b)*(b.bed?bedrockK():1);b.ang+=dt*sat*(3+P.rate*3)*(b.bed?.4:1);
           // a Drill digs once a tick at most; a Deep Drill up to four times, one for each of its slots
           for(let n=0;n<(deep?4:1)&&b.prog>=1&&b.out<drillCap(b);n++){let mo=mineOne(b);
             if(mo>0&&b.bed)b.bed=false;
@@ -491,7 +511,7 @@ function sim(dt){
         for(let n=0;n<(F?3:1);n++){
           if(!b.run&&b.inN>=TIN[b.dn|0]&&b.outN<(F?24:4)&&(b.outN===0||b.outT===SMELT[b.inT])){b.run=true;b.prog=n?carry:0;b.cur=SMELT[b.inT];b.ct=voyTime()*TT[b.dn|0]*SMELT_T[b.inT]*(b.inT==='voidstone'?(orbDone('zerog')?.5:1)*(orbDone('temper')?1/1.5:1):1);stat('c',b.inT,TIN[b.dn|0]);b.inN-=TIN[b.dn|0];if(!b.inN)b.inT=null}
           if(!n)b.active=b.run;if(!b.run)break;
-          if(!n)b.prog+=dt*sat*(B[b.t].mult||1)*rp('smelt')*(F?1+.1*nupLv('crucible'):1)/(b.ct||1);
+          if(!n)b.prog+=dt*sat*momK(b)*(B[b.t].mult||1)*rp('smelt')*(F?1+.1*nupLv('crucible'):1)/(b.ct||1);
           if(b.prog>=1){b.run=false;carry=b.prog-1;b.outT=b.cur;b.outN++;stat('p',dOut(b,b.cur));if(!n)sfx('smelt',b.x+.5,b.y+.5)}else break}
         b.heat+=((b.run?sat:0)-b.heat)*Math.min(1,dt*2.5);
         for(let n=0;n<(F?3:1)&&b.outN>0;n++){if(F?pushPorts(b,dOut(b,b.outT),outPorts(b)):pushDir(b,dOut(b,b.outT),b.d)){b.outN--;if(!b.outN)b.outT=null}else break}}
@@ -503,7 +523,7 @@ function sim(dt){
           if(ok){for(const k in ri){b.buf[k]-=ri[k]*m;stat('c',k,ri[k]*m)}b.run=true;b.prog=0}
         }
         b.active=b.run;
-        if(b.run){b.prog+=dt*sat*(B[b.t].mult||1)*rp('fab')*recSpd(b.rec)/(r.t*TT[fabDn(b)]*voyTime());b.ang+=dt*sat*2;if(b.prog>=1){b.run=false;const ro=recOut(b.rec);b.outN+=ro;stat('p',dOut(b,b.rec),ro);{const x=dupN();b._dx=x;if(x){b.outN+=ro*x;stat('p',dOut(b,b.rec),ro*x)}}if(b.rec==='lattice'&&orbLv('reclaim')){const made=ro*(1+(b._dx||0))*worth(dOut(b,'lattice')),e=made*Math.min(1,.1*orbLv('reclaim')),n=Math.floor(e)+(Math.random()<e%1?1:0);if(n){addInv('husk',n);stat('p','husk',n)}}sfx('craft',b.x+b.w/2,b.y+b.w/2)}}
+        if(b.run){b.prog+=dt*sat*momK(b)*(B[b.t].mult||1)*rp('fab')*recSpd(b.rec)/(r.t*TT[fabDn(b)]*voyTime());b.ang+=dt*sat*2;if(b.prog>=1){b.run=false;const ro=recOut(b.rec);b.outN+=ro;if(runeOn('echorune')&&(b.ec=(b.ec||0)+1)%10===0){b.outN+=ro;stat('p',dOut(b,b.rec),ro)}stat('p',dOut(b,b.rec),ro);{const x=dupN();b._dx=x;if(x){b.outN+=ro*x;stat('p',dOut(b,b.rec),ro*x)}}if(b.rec==='lattice'&&orbLv('reclaim')){const made=ro*(1+(b._dx||0))*worth(dOut(b,'lattice')),e=made*Math.min(1,.1*orbLv('reclaim')),n=Math.floor(e)+(Math.random()<e%1?1:0);if(n){addInv('husk',n);stat('p','husk',n)}}sfx('craft',b.x+b.w/2,b.y+b.w/2)}}
         if(r&&b.outN>0&&pushDir(b,dOut(b,b.rec),b.d))b.outN--;
         break;}
       case 'batcher':{
@@ -983,6 +1003,7 @@ const BORE_USE={heavy:'Fusion cells (from stage 5)',magma:'Quantum chips (from s
 function boreRow(b){const rs=boreRates();if(!rs.length)return '';const ob=(S.mega.bore&&S.mega.bore.ob)||{};
   return `<div class="flow"><span class="lbl">Bringing up ${rs.map(([k,r])=>`${fmtRate(r)} ${ITEMS[k].s}/s`).join(' · ')}</span></div><div class="flow"><span class="lbl">Stored, up to ${BORE_CAP.toLocaleString()} each</span>${rs.map(([k])=>chip(k,(ob[k]||0).toLocaleString())).join('')}</div><p class="desc">What comes up waits here until a conveyor takes it, so you can leave the slots empty until you need them. Uses: ${rs.map(([k])=>`${ITEMS[k].n} → ${BORE_USE[k]}`).join('; ')}. Both parts go into Swarm nodes.</p>`}
 function megaDone(k,st){const M=MEGA[k];
+  if(st>=M.stages&&isCamp()&&voyN()>=1&&Math.random()<.5){const rn=runeGrant();setTimeout(()=>showToast('A rune turned up in the '+M.n+': '+getR(rn).n),2500)}
   if(k==='matrioshka'&&st>=M.stages){S.asc=S.asc||{};S.asc.fore=1}
   if(k==='bore'){if(st===3&&!S.rec.includes('quantum'))S.rec.push('quantum');if(st===5&&!S.rec.includes('fusion'))S.rec.push('fusion');if(st>=M.stages)setTimeout(heartReached,1500)}burst(CX,CY,'#d8b4ff',40);sfx('fanfare');showBanner(`${M.n} · stage ${st} of ${M.stages}`,M.eff(st)+(st>=M.stages?'. Complete!':'.'));save()}
 function megaPanel(k){const M=MEGA[k],L=megaSt(k),G=(S.mega&&S.mega[k])||{have:{}};
@@ -1040,7 +1061,7 @@ function uplinkRate(b){return Math.pow(1-.5*roadPen(),roadLv('heavy'))*4*rp('up'
 function uplinkPw(b){return Math.round((60+3*coreDist(b))*Math.pow(1+2*roadPen(),roadLv('heavy')))}
 function pulseSlots(){return 1+(S.ms>=TUT?1:0)+(S.gt>=5?1:0)+ssLv('xpulse')}
 function rungSum(k){let n=0;for(let i=0;i<S.gt;i++)n+=rung(i)[k]||0;return n}
-function gridMul(){return (1+.15*hl('tempo'))*echoMul()*(1+.01*nupLv('forge'))*(1+.05*slLv('forge'))*(1+galPerk('spd'))*bm('fab',.96)*(1+mkB('spd'))*(1+rungSum('oc'))*(1+.05*repLv('overcharge'))*(1+.03*cmdLv('industrialist'))*(1+.03*(S.ft||0))*(1+.03*crownLv('overdrive'))*rp('spd')*(1+.02*ringN())*(1+.05*orbLv('orbover'))}
+function gridMul(){return (1+.15*hl('tempo'))*echoMul()*(1+.01*nupLv('forge'))*(1+.05*slLv('forge'))*(1+galPerk('spd'))*bm('fab',.96)*(1+mkB('spd'))*(1+rungSum('oc'))*(1+.05*repLv('overcharge'))*(1+.03*cmdLv('industrialist'))*(1+.03*(S.ft||0))*(1+.03*crownLv('overdrive'))*rp('spd')*(1+.02*ringN())*(1+.05*orbLv('orbover'))*(runeOn('nightowl')?(PW.day>.5?.5:2):1)}
 // Pulses travel like circuit traces: right-angle steps with only a faint wobble
 function makePulse(ids,ox,oy){
   const T=ids.map(id=>{const b=S.bs.get(id);return[b.x+b.w/2,b.y+b.w/2]});
@@ -1122,7 +1143,8 @@ function ascMin(){const n=(S.asc&&S.asc.n)||0;return 20*n*n}
 function canAscend(){return hasAether()&&ascSeeds()>=ascMin()}
 function modSeedMul(){if(S.moon)return moonSeedMul({r:S.moon.r||0,mods:modList()});let m=1;for(const k of modList())m*=MODS[k].seeds;return m}
 function seedTierMul(){return 1+.05*((S.gt||0)+(S.ft||0))}
-function ascSeeds(){return Math.floor(echoMul()*(1+.5*voyN())*(1+.15*helmLv('oldlight'))*starP('seeds')*Math.sqrt((S.inv.aether||0)+3*(S.inv.husk||0))*seedTierMul()*rp('seeds')*modSeedMul()*ringSeedMul()*(1+.05*orbLv('bloom'))*bm('seeds',.95)*objMul()*(1+(S.mkSeed||0)/100)*(S.stormWon?1.25:1)*(1+galPerk('seeds'))*(1+.04*swarmN())*(1+.15*slLv('bloom'))*(1+.03*nupLv('prism')))}
+function hoardK(){if(!runeOn('hoarder'))return 1;let t=0;for(const k in S.inv)t+=S.inv[k]||0;return 1+Math.min(.5,t/1e6*.01)}
+function ascSeeds(){return Math.floor(hoardK()*echoMul()*(1+.5*voyN())*(1+.15*helmLv('oldlight'))*starP('seeds')*Math.sqrt((S.inv.aether||0)+3*(S.inv.husk||0))*seedTierMul()*rp('seeds')*modSeedMul()*ringSeedMul()*(1+.05*orbLv('bloom'))*bm('seeds',.95)*objMul()*(1+(S.mkSeed||0)/100)*(S.stormWon?1.25:1)*(1+galPerk('seeds'))*(1+.04*swarmN())*(1+.15*slLv('bloom'))*(1+.03*nupLv('prism')))}
 function ascMenu(){
   const A=S.asc||{n:0,seeds:0};if(!canAscend()&&!A.n&&!lifeSeeds())return '';
   return `<div class="sec-label">Ascension${A.n?' · '+A.n+' so far':''}</div>
@@ -1177,7 +1199,7 @@ function showAscension(){
 function relicTitle(k){return `<span style="color:${RARITY[RELICS[k].r].col}">${RELICS[k].n}</span>`}
 // Three different Relics, weighted by rarity; challenge relics never come from here
 function relicW(k){const r=RELICS[k].r;return RARITY[r].w*((r==='e'||r==='l')?[1,1.5,2][ssLv('lucky')]:1)*(r!=='c'&&nupLv('keystone')?1.25:1)}
-function relicOffer(rar,n,rare){rare=rare||hl('finer')>0;const ks=Object.keys(RELICS).filter(k=>!RELICS[k].sig&&!RELICS[k].ring&&(!rar||RELICS[k].r===rar)&&(!rare||RELICS[k].r!=='c')),o=[],want=n||3+ssLv('wide')+(orbDone('attune')?1:0)+hl('wider');
+function relicOffer(rar,n,rare){rare=rare||hl('finer')>0;const ks=Object.keys(RELICS).filter(k=>!RELICS[k].sig&&!RELICS[k].ring&&(!rar||RELICS[k].r===rar)&&(!rare||RELICS[k].r!=='c')),o=[],want=n||3+ssLv('wide')+(orbDone('attune')?1:0)+hl('wider')+(famN('star')>=3?1:0);
   while(o.length<want&&o.length<ks.length){let tot=0;const pool=ks.filter(k=>!o.includes(k));for(const k of pool)tot+=relicW(k);let x=Math.random()*tot;for(const k of pool){x-=relicW(k);if(x<=0){o.push(k);break}}}return o}
 function relicCard(k,btn){return `<div class="ms cur"><div class="ms-top"><h4>${relicTitle(k)}</h4><span class="st" style="color:${RARITY[RELICS[k].r].col}">${RARITY[RELICS[k].r].n}${relN(k)?' · owned ×'+relN(k):''}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${relicText(k)}</div>${btn}</div></div>`}
 // Relic forge: 3 of one rarity (from this game's Relics) for a random one a rarity higher
@@ -1345,7 +1367,7 @@ function newAst(){const ks=Object.keys(AST_KINDS).filter(k=>k!=='void'||late()||
   return {id:(S.astId=(S.astId||0)+1),n:astName(),dir:Math.random()*4|0,lat:40+Math.random()*304|0,kind,d:1+Math.floor(Math.random()*5),left:Math.round(sz),size:Math.round(sz),exp:S.time+7200*(1+.5*helmLv('linger'))}}
 function astTick(dt){if(!astOn())return;S.ast=S.ast||[];
   S.ast=S.ast.filter(a=>a.left>0&&a.exp>S.time);
-  S.astT=(S.astT==null?60:S.astT)-dt*(1+.25*helmLv('survey'))*(1+.25*dku('beacon'))*starP('ast');
+  S.astT=(S.astT==null?60:S.astT)-dt*(runeOn('gravwell')?2:1)*(1+.25*helmLv('survey'))*(1+.25*dku('beacon'))*starP('ast');
   if(S.astT<=0){S.astT=360/beltK();if(S.ast.length<(modOn('belt')?10:5)+dku('beacon')){const a=newAst();S.ast.push(a);if(countOf('dock'))showToast(`Asteroid ${a.n} (${AST_KINDS[a.kind].n}) is passing the moon`)}}
   if((voyN()>0||modOn('belt'))&&S.ms>=1){S.landT=(S.landT==null?240/beltK():S.landT)-dt*(1+.25*helmLv('landfall'))*starP('ast');if(S.landT<=0){S.landT=600/beltK();landfall()}}}
 // a small asteroid lands somewhere open inside the frontier and leaves a rich patch of ore
@@ -1453,7 +1475,8 @@ function bargeCap(){return Math.round(300*(1+.5*helmLv('holds'))*(1+.25*dku('hol
 function astDist(a,b){if(!b)return 60+50*a.d;const [tx,ty]=astPos(a);return Math.hypot(tx-b.x-1.5,ty-b.y-1.5)}
 const AST_MINE={metal:10,carbon:6,glass:8,void:14};
 function mineT(a){return AST_MINE[a.kind]||10}
-function flyT(a,b){return (8+.45*astDist(a,b))/((1+.2*helmLv('thrust'))*(1+.15*dku('eng')))}
+function bargeK(){return (famN('motion')>=3?1.3:1)*(runeOn('tidal')?(PW.day>.5?.5:2):1)}
+function flyT(a,b){return (8+.45*astDist(a,b))/((1+.2*helmLv('thrust'))*(1+.15*dku('eng'))*bargeK())}
 function tripT(a,b){return flyT(a,b)+mineT(a)}
 function dockAst(b){S.ast=S.ast||[];let a=S.ast.find(q=>q.id===b.tg);if(!a&&S.ast.length){a=S.ast.slice().sort((p,q)=>astDist(p,b)-astDist(q,b))[0];b.tg=a.id}return a||null}
 function dockHeld(b){let n=0;for(const k in b.ob)n+=b.ob[k];return n}
@@ -1472,7 +1495,7 @@ function dockTick(b,dt,sat){b.bar=b.bar||[];while(b.bar.length<bargeN())b.bar.pu
 // Long-range runs: barges fly off past the asteroids for about ten minutes and come home with a big mixed hold.
 // No asteroid needed and no limit, but slower than mining a nearby asteroid. Compressed holds take longer.
 const DEEP_T=600,DEEP_HOLD=10,DEEP_FUEL=5;
-function deepT(b){return DEEP_T*TT[b.dn|0]/((1+.2*helmLv('thrust'))*(1+.15*dku('eng')))}
+function deepT(b){return DEEP_T*TT[b.dn|0]/((1+.2*helmLv('thrust'))*(1+.15*dku('eng'))*bargeK())}
 function deepHaul(b,g){const ks=Object.keys(AST_KINDS).filter(k=>k!=='void'||late()||voyN()),kind=ks[Math.random()*ks.length|0],m=astMix(kind),tot=Object.values(m).reduce((p,q)=>p+q,0),w=[1,2,4][b.dn|0],load=bargeCap()*DEEP_HOLD*w;
   for(const k in m)b.ob[k]=(b.ob[k]||0)+load*m[k]/tot;S.flags.barge=1;g.a=0}
 function dockStatus(b){const fl=(b.bar||[]).filter(g=>g.t>0).length;
@@ -2968,6 +2991,7 @@ function tipText(){
 function hudTick(force){
   if(TQ_PEND&&elModal.hidden&&!CUT)tqLost();
   if(S&&elModal.hidden&&!CUT&&voyN()>=1&&!runeData().init)runeStarter();
+  if(S&&!CUT&&voyN()>=1&&runeData().init&&runeData().moon!==S.seed)runeMoonStart();
   if(S&&isCamp()&&tqState()>=1){if(S.rec&&!S.rec.includes('shell'))S.rec.push('shell');if(!TQ_PEND&&!CUT&&elModal.hidden)artilleryNews()}
   // goal
   const m=MS[S.ms];
@@ -3313,7 +3337,9 @@ elCard.addEventListener('click',e=>{
   else if(b.hasAttribute('data-dfinish')){if(S.mode!=='daily'||S.dEnd)return;if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();b.textContent=`Tap again: final score ${Math.floor(S.dscore||0).toLocaleString()}`;return}S.dEnd=true;dLock();save();showDailyEnd(false)}
   else if(b.hasAttribute('data-dend'))showDailyEnd(false);
   else if(b.dataset.tq){TQ_PEND=0;if(b.dataset.tq==='win')closeModal();else tqChoice(b.dataset.tq)}
-  else if(b.dataset.rune){const R0=runeData(),id=b.dataset.rune,eq=runeEq();if(eq.includes(id))R0.eq=eq.filter(x=>x!==id);else if(eq.length<runeSlots())R0.eq=[...eq,id];saveMeta();sfx('tick');S._statDirty=1;showAscension()}
+  else if(b.hasAttribute('data-rlock')){runeData().locked=1;saveMeta();sfx('fanfare');showAscension()}
+  else if(b.dataset.rfuse){const R0=runeData(),id=b.dataset.rfuse;if((R0.own[id]||0)>=3){R0.own[id]-=3;if(!R0.own[id]){delete R0.own[id];R0.eq=R0.eq.filter(x=>x!==id)}R0.own['g:'+id]=(R0.own['g:'+id]||0)+1;saveMeta();sfx('fanfare');showToast('Fused: Gilded '+RUNES[id].n)}showAscension()}
+  else if(b.dataset.rune){if(runeLocked())return;const R0=runeData(),id=b.dataset.rune,eq=runeEq();if(eq.includes(id))R0.eq=eq.filter(x=>x!==id);else if(eq.length<runeSlots())R0.eq=[...eq,id];saveMeta();sfx('tick');S._statDirty=1;showAscension()}
   else if(b.dataset.asctab){TAB.asc=b.dataset.asctab;showAscension()}
   else if(b.dataset.lb){showBoard(b.dataset.lb)}
   else if(b.hasAttribute('data-lbpost')){lbPost()}
@@ -3734,7 +3760,7 @@ function eraseTo(sx,sy){
 let RES_OPEN=false,resN=0;
 function chargeCap(){let c=200;for(const b of S.bs.values())if(b.t==='capacitor'&&!b.bp)c+=B.capacitor.cap;return Math.round(c*rp('cap'))}
 // Overcharge pushes machines harder: +10% power draw per level (not Deep Drills, Incinerators or the Spaceport)
-function ocPw(){return 1+.1*repLv('overcharge')}
+function ocPw(){return (1+.1*repLv('overcharge'))*runePw()}
 function repLv(k){return (S.res&&S.res.lv&&S.res.lv[k])||0}
 function isRep(id){return id.startsWith('rep:')}
 function techName(id){if(isRep(id)){const k=id.slice(4);return `${REPEAT[k].n} ${repLv(k)+1}`}return TECH[id].n}
