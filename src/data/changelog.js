@@ -1,6 +1,19 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:96,date:'2026-11-30',title:'Deep pockets',items:[
+    'New Starseed shop branch, Ascendant (from Ascension 3): Starforge, Stellar grid, Deep veins, Steady hands, Twinning, Seed compound and Wellspring. Up to 50 levels each, every level dearer than the last, for when Starseeds pile up into the millions.',
+    'Trickle: items goes up to 7 levels: Wafers, Films and Servos, then Composite, Photonic chips and Slagcrete.',
+    'Eleven new Relics, from the Common Barnacled Hull to the Legendary Palimpsest and Twin Sun Sigil.',
+    'Overcharge and Grid harmonics ask for late parts as they climb: Starsand and Voidstone parts from level 15, then Iridium, the Bore’s finds, Quantum chips and Fusion cells from level 20.',
+    'Repeating orbital research is cheaper to keep climbing: each level costs 25% more instead of 50% (Starseed bloom 50% instead of 80%).',
+    'Husk reclaim: 10% per level (up to level 10), and it counts every Lattice core you make, duplicates and compressed bundles included.',
+    'Duplication from Relics now multiplies with your Starseed duplication instead of adding to it.',
+    'Foundries can finish up to three batches a tick and fill all three slots: 30 a second per lane.',
+    'A Starchart now takes 2,000 delivered Iridium instead of 5,000.',
+    'The Seed Ark can load cargo straight from Core storage: pick an item and load 1,000 or all that fits.',
+    'With all three Deep Array dishes up, you can travel to moons two links away on the galaxy map.'
+  ]},
   {n:95,date:'2026-11-25',title:'Tester: a gun line to watch',items:[
     'Tester runs of the second Tarrasque encounter with no Artillery built now put up a temporary gun line beside the Core, so the pan, the aiming and the firing all show.'
   ]},

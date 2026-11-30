@@ -132,7 +132,7 @@ Every launch needs a rocket (30 Hull plate + 4 Guidance unit, assembled in 60 s)
 | Lab module | 300 Processor + 200 Photonic chip + 50 Gyro + 100 Void lens + 50 Void cell | 1000 | Adds an orbital lab. Each one studies 1 Experiment kit a second. You start with room for one; orbital research opens a second, third and fourth. |
 | Kit run | 500 Experiment kits (1,000 with Launch logistics) | 500 | Carries Experiment kits up to your labs: 500 a launch, or 1,000 with Launch logistics. |
 | Ring segment | 400 Void glass + 200 Magnet + 100 Gyro + 300 Composite plate + 50 Lattice core + 100 Void cell | 3000 | One of the 12 segments of the Halo Ring. Each costs 25% more than the last. |
-| Deep Array dish | 400 Void lens + 300 Photonic chip + 120 Gyro + 60 Guidance unit | 2000 | A dish for the Deep Array telescope. Each one lets you see one link farther on the galaxy map. Dishes stay up for good, through every ascension. Up to 3; each costs twice the last. |
+| Deep Array dish | 400 Void lens + 300 Photonic chip + 120 Gyro + 60 Guidance unit | 2000 | A dish for the Deep Array telescope. Each one lets you see one link farther on the galaxy map, and with all three you can travel to moons up to two links away. Dishes stay up for good, through every ascension. Up to 3; each costs twice the last. |
 | Swarm node | 60 Quantum chip + 60 Fusion cell + 800 Void glass + 60 Lattice core | 4000 | A collector node for a Dyson swarm around the star. Each one adds 5% power and 4% Starseeds on this moon. Every 8 nodes close a shell and earn a Starlight, spent on permanent perks in the Ascension panel. Up to 24 per moon; each costs 12% more. |
 | Seed Ark module | 600 Composite plate + 120 Void cell + 400 Servo + 300 Frame | 1500 | A cargo pod for your next moon. Besides the module itself, belt in up to 5,000 items of anything as cargo (dense and packed items count as one each), then launch. When you Ascend, the cargo is waiting at your new Core. Up to 5 per moon; each costs 40% more than the last. |
 
@@ -173,12 +173,12 @@ Every launch needs a rocket (30 Hull plate + 4 Guidance unit, assembled in 60 s)
 | Launch cadence | 4,000 Field kit + 4,000 Stellar kit | Launch Rings fling petals and Lattice cores twice as fast. |
 | Relic attunement | 15,000 Field kit + 15,000 Void kit + 15,000 Stellar kit | Every Relic choice shows one more option. |
 | Deep core | 10,000 Field kit + 10,000 Void kit + 10,000 Stellar kit | The Deep Drill power climb grows half as fast. |
-| Orbital overcharge (repeats) | 1,000 Field kit + 1,000 Void kit + 1,000 Stellar kit ×1.5 per level | Every machine works 5% faster per level. |
-| Husk reclaim (repeats) | 2,000 Void kit + 1,000 Stellar kit ×1.4 per level | Each Lattice core made has a 5% chance per level to send its Aether husk back to storage, up to 100%. |
-| Orbital flow (repeats) | 2,000 Field kit + 1,000 Stellar kit ×1.5 per level | Conveyors move items 5% faster per level. |
-| Deep harvest (repeats) | 2,000 Field kit + 1,000 Void kit ×1.5 per level | Every drill mines 10% faster per level. |
-| Stellar yield (repeats) | 1,000 Void kit + 2,000 Stellar kit ×1.5 per level | All power sources make 10% more per level. |
-| Starseed bloom (repeats) | 3,000 Field kit + 3,000 Void kit + 3,000 Stellar kit ×1.8 per level | +5% Starseeds when you Ascend, per level. |
+| Orbital overcharge (repeats) | 1,000 Field kit + 1,000 Void kit + 1,000 Stellar kit ×1.25 per level | Every machine works 5% faster per level. |
+| Husk reclaim (repeats) | 2,000 Void kit + 1,000 Stellar kit ×1.4 per level | Gets Aether husks back from Lattice cores: for every Lattice core you make, including duplicates and compressed bundles, a 10% chance per level that its husk comes back to storage, up to 100%. |
+| Orbital flow (repeats) | 2,000 Field kit + 1,000 Stellar kit ×1.25 per level | Conveyors move items 5% faster per level. |
+| Deep harvest (repeats) | 2,000 Field kit + 1,000 Void kit ×1.25 per level | Every drill mines 10% faster per level. |
+| Stellar yield (repeats) | 1,000 Void kit + 2,000 Stellar kit ×1.25 per level | All power sources make 10% more per level. |
+| Starseed bloom (repeats) | 3,000 Field kit + 3,000 Void kit + 3,000 Stellar kit ×1.5 per level | +5% Starseeds when you Ascend, per level. |
 
 ### Halo Ring
 Each segment: +10% power from every source, +2% machine speed, +10% Starseeds when you Ascend.

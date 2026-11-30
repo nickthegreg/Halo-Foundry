@@ -59,7 +59,7 @@ export const DOCK_UP={
   eng:{n:'Iridium engines',max:5,cost:L=>300*2**L,d:'Barges on this moon fly 15% faster per level. Mining takes the same time.'}
 };
 // Iridium delivered to the Core during a Voyage cycle adds Starcharts when you next Voyage
-export const IRID_PER_CHART=5000;
+export const IRID_PER_CHART=2000;
 
 // Asteroids that pass the moon, mined by Barge Docks. mix = ore weights.
 export const AST_KINDS={

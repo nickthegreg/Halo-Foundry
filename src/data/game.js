@@ -189,12 +189,12 @@ const ORB={
   deepcore:{n:'Deep core',kits:{kitf:10000,kitv:10000,kits:10000},d:'The Deep Drill power climb grows half as fast.'}
 };
 const ORB_REP={
-  orbover:{n:'Orbital overcharge',kits:{kitf:1000,kitv:1000,kits:1000},grow:1.5,d:'Every machine works 5% faster per level.'},
-  reclaim:{n:'Husk reclaim',kits:{kitv:2000,kits:1000},grow:1.4,max:20,d:'Each Lattice core made has a 5% chance per level to send its Aether husk back to storage, up to 100%.'},
-  flow:{n:'Orbital flow',kits:{kitf:2000,kits:1000},grow:1.5,d:'Conveyors move items 5% faster per level.'},
-  harvest:{n:'Deep harvest',kits:{kitf:2000,kitv:1000},grow:1.5,d:'Every drill mines 10% faster per level.'},
-  yield:{n:'Stellar yield',kits:{kitv:1000,kits:2000},grow:1.5,d:'All power sources make 10% more per level.'},
-  bloom:{n:'Starseed bloom',kits:{kitf:3000,kitv:3000,kits:3000},grow:1.8,d:'+5% Starseeds when you Ascend, per level.'}
+  orbover:{n:'Orbital overcharge',kits:{kitf:1000,kitv:1000,kits:1000},grow:1.25,d:'Every machine works 5% faster per level.'},
+  reclaim:{n:'Husk reclaim',kits:{kitv:2000,kits:1000},grow:1.4,max:10,d:'Gets Aether husks back from Lattice cores: for every Lattice core you make, including duplicates and compressed bundles, a 10% chance per level that its husk comes back to storage, up to 100%.'},
+  flow:{n:'Orbital flow',kits:{kitf:2000,kits:1000},grow:1.25,d:'Conveyors move items 5% faster per level.'},
+  harvest:{n:'Deep harvest',kits:{kitf:2000,kitv:1000},grow:1.25,d:'Every drill mines 10% faster per level.'},
+  yield:{n:'Stellar yield',kits:{kitv:1000,kits:2000},grow:1.25,d:'All power sources make 10% more per level.'},
+  bloom:{n:'Starseed bloom',kits:{kitf:3000,kitv:3000,kits:3000},grow:1.5,d:'+5% Starseeds when you Ascend, per level.'}
 };
 // Spaceport missions. Every launch also needs a rocket and Aether fuel. Rockets take ROCKET_T seconds, untouched by machine speed.
 const ROCKET={hull:30,guidance:4},ROCKET_T=60;
@@ -202,7 +202,7 @@ const MISSIONS={
   lab:{n:'Lab module',pay:{processor:300,photonic:200,gyro:50,voidlens:100,voidcell:50},fuel:1000,max:4,d:'Adds an orbital lab. Each one studies 1 Experiment kit a second. You start with room for one; orbital research opens a second, third and fourth.'},
   kits:{n:'Kit run',fuel:500,d:'Carries Experiment kits up to your labs: 500 a launch, or 1,000 with Launch logistics.'},
   ring:{n:'Ring segment',pay:{voidglass:400,magnet:200,gyro:100,composite:300,lattice:50,voidcell:100},fuel:3000,grow:1.25,max:12,d:'One of the 12 segments of the Halo Ring. Each costs 25% more than the last.'},
-  array:{n:'Deep Array dish',pay:{voidlens:400,photonic:300,gyro:120,guidance:60},fuel:2000,grow:2,max:3,d:'A dish for the Deep Array telescope. Each one lets you see one link farther on the galaxy map. Dishes stay up for good, through every ascension. Up to 3; each costs twice the last.'},
+  array:{n:'Deep Array dish',pay:{voidlens:400,photonic:300,gyro:120,guidance:60},fuel:2000,grow:2,max:3,d:'A dish for the Deep Array telescope. Each one lets you see one link farther on the galaxy map, and with all three you can travel to moons up to two links away. Dishes stay up for good, through every ascension. Up to 3; each costs twice the last.'},
   swarm:{n:'Swarm node',pay:{quantum:60,fusion:60,voidglass:800,lattice:60},fuel:4000,grow:1.12,max:24,d:'A collector node for a Dyson swarm around the star. Each one adds 5% power and 4% Starseeds on this moon. Every 8 nodes close a shell and earn a Starlight, spent on permanent perks in the Ascension panel. Up to 24 per moon; each costs 12% more.'},
   ark:{n:'Seed Ark module',pay:{composite:600,voidcell:120,servo:400,frame:300},fuel:1500,grow:1.4,max:5,cargo:5000,d:'A cargo pod for your next moon. Besides the module itself, belt in up to 5,000 items of anything as cargo (dense and packed items count as one each), then launch. When you Ascend, the cargo is waiting at your new Core. Up to 5 per moon; each costs 40% more than the last.'}
 };
@@ -225,9 +225,10 @@ const STARLIGHT={
 };
 const RING_MS=[[3,'Pulses travel at full speed everywhere on the moon.'],[6,'Separators give 50% more Rare earth.'],[9,'Starseeds ×2 when you Ascend from this moon.'],[12,'Ring closed: a unique Relic the first time, a Relic choice every time after.']];
 // Ongoing research: repeats forever. Each level costs more Charge, and the item set rotates so many parts stay useful.
+// From level 15 the sets bring in Starsand and Voidstone parts (sets15); from level 20, Iridium and the Bore's finds (sets20).
 const REPEAT={
-  overcharge:{n:'Overcharge',mj:150,grow:1.6,igrow:1.45,sets:[{circuit:200,steel:100},{motor:60,lens:120},{processor:40,film:150},{photonic:30,composite:60}],d:'Every machine works 5% faster per level, but draws 10% more power (Deep Drills and Incinerators excepted).'},
-  harmonics:{n:'Grid harmonics',mj:250,grow:1.7,igrow:1.45,sets:[{coil:150,glass:300},{wafer:200,frame:60},{servo:30,composite:80},{lattice:5,photonic:60}],d:'Every generator, the Core and the halo produce 10% more power per level.'}
+  overcharge:{n:'Overcharge',mj:150,grow:1.6,igrow:1.45,sets:[{circuit:200,steel:100},{motor:60,lens:120},{processor:40,film:150},{photonic:30,composite:60}],sets15:[{voidglass:80,motor:120},{magnet:40,processor:80},{slagcrete:200,servo:50},{voidlens:20,photonic:60},{rare:120,wafer:150}],sets20:[{iridium:10,steel:400},{heavy:15,magnet:60},{magma:15,voidcell:20},{he3:5,gyro:15},{quantum:2,composite:150},{fusion:1,film:300}],d:'Every machine works 5% faster per level, but draws 10% more power (Deep Drills and Incinerators excepted).'},
+  harmonics:{n:'Grid harmonics',mj:250,grow:1.7,igrow:1.45,sets:[{coil:150,glass:300},{wafer:200,frame:60},{servo:30,composite:80},{lattice:5,photonic:60}],sets15:[{rare:150,coil:200},{voidcell:15,wafer:300},{slagcrete:300,frame:100},{voidlens:25,lattice:8},{magnet:50,glass:600}],sets20:[{iridium:12,coil:300},{he3:6,voidcell:25},{heavy:18,photonic:80},{fusion:1,magnet:80},{quantum:2,guidance:6},{magma:18,lattice:10}],d:'Every generator, the Core and the halo produce 10% more power per level.'}
 };
 // Furnace ladder: sustained power from Combustors, Turbine Halls and Aether Reactors (kW), climbed alongside the grid ladder.
 const FRUNGS=[
@@ -263,7 +264,7 @@ const SS={
   seedg:{n:'Seed growth',req:'seedv',max:20,cost:L=>Math.round(2*Math.pow(1.6,L)),d:'Seeds regrow ore faster: 16% more per level. Regrowth is a set amount per tile, faster for ores that drills dig quickly, like copper, and slower for slow ones, like carbon. Level 1 puts back about 2 copper a second across a seed’s 5×5; by the high teens a patch full of Drills never runs dry.',eff:L=>`${(1.8*25*seedG(L)).toFixed(1)} copper/s per 5×5`},
   seedr:{n:'Seed reach',req:'seedv',max:3,cost:L=>[4,8,16][L],d:'Seeds regrow ore one tile farther out per level, from 2 tiles around the seed up to 5.',eff:L=>`${2+L} tiles out`},
   core:{n:'Core size',max:2,cost:L=>[8,20][L],d:'The Core grows to 5×5, then 7×7, so more lines can feed it. It grows as soon as the tiles around it are clear.',eff:L=>`${3+2*L}×${3+2*L}`},
-  trkT:{n:'Trickle: items',max:5,cost:L=>[2,4,8,16,32][L],d:'The Core makes items on its own, as if they were delivered. Each level adds better items.',eff:L=>`tier ${L}`},
+  trkT:{n:'Trickle: items',max:7,cost:L=>[2,4,8,16,32,60000,600000][L],d:'The Core makes items on its own, as if they were delivered. Each level adds better items.',eff:L=>`tier ${L}`},
   trkR:{n:'Trickle: rate',req:'trkT',max:20,cost:L=>Math.round(2*Math.pow(1.6,L)),d:'Trickle items arrive 50% faster per level. The base rate is 6 of each item a minute.',eff:L=>`${(6*Math.pow(1.5,L)).toFixed(1)}/min each`},
   dense:{n:'Compression',max:2,minAsc:3,cost:L=>[300,1200][L],d:'Level 1: a Dense mode on Drills, Deep Drills, Smelters, Foundries, Fabricators and Assemblers. A dense item is worth 2 and costs 5; drills dig at full speed, machines take 1.5× as long. Level 2 adds Packed: worth 4, costs 20, machines take 2.25× as long.',eff:L=>['off','Dense','Dense + Packed'][L]},
   // Logistics
@@ -287,9 +288,17 @@ const SS={
   vsight:{br:'Deep space',n:'Void sight',max:1,cost:()=>150,d:'Deep Drills mine Voidstone 50% faster.',eff:L=>L?'on':'off'},
   richsand:{br:'Deep space',n:'Rich sand',req:'vsight',max:3,cost:L=>[100,250,600][L],d:'Separators give 25% more Rare earth per level.',eff:L=>`+${25*L}%`},
   padcrew:{br:'Deep space',n:'Pad crew',req:'richsand',max:3,cost:L=>[200,500,1200][L],d:'Launches need 20% less Aether per level.',eff:L=>`−${20*L}%`},
-  dlabs:{br:'Deep space',n:'Long-haul labs',req:'padcrew',max:3,cost:L=>[300,800,2000][L],d:'Orbital lab modules work 25% faster per level.',eff:L=>`+${25*L}%`}
+  dlabs:{br:'Deep space',n:'Long-haul labs',req:'padcrew',max:3,cost:L=>[300,800,2000][L],d:'Orbital lab modules work 25% faster per level.',eff:L=>`+${25*L}%`},
+  // Ascendant: deep sinks for late Starseeds. Each level costs a good deal more than the last; fx adds Relic-style points per level.
+  astar:{br:'Ascendant',n:'Starforge',max:50,minAsc:3,cost:L=>Math.round(10000*Math.pow(1.35,L)),fx:{spd:4},d:'Every machine works 4% faster per level.',eff:L=>`+${4*L}% speed`},
+  agrid:{br:'Ascendant',n:'Stellar grid',max:50,minAsc:3,cost:L=>Math.round(8000*Math.pow(1.35,L)),fx:{core:8,burn:8,solar:8},d:'The Core, burners and solar make 8% more power per level.',eff:L=>`+${8*L}% power`},
+  avein:{br:'Ascendant',n:'Deep veins',max:40,minAsc:3,cost:L=>Math.round(5000*Math.pow(1.35,L)),fx:{ore:8},d:'Every ore tile holds 8% more ore per level.',eff:L=>`+${8*L}% ore`},
+  ahand:{br:'Ascendant',n:'Steady hands',max:40,minAsc:3,cost:L=>Math.round(12000*Math.pow(1.38,L)),fx:{fab:4,smelt:4},d:'Fabricators, Assemblers, Smelters and Foundries work 4% faster per level.',eff:L=>`+${4*L}%`},
+  atwin:{br:'Ascendant',n:'Twinning',max:25,minAsc:3,cost:L=>Math.round(25000*Math.pow(1.45,L)),fx:{dup:2},d:'+2% duplication per level, multiplying with your other duplication.',eff:L=>`+${2*L}% duplication`},
+  abloom:{br:'Ascendant',n:'Seed compound',max:50,minAsc:3,cost:L=>Math.round(20000*Math.pow(1.4,L)),fx:{seeds:3},d:'+3% Starseeds when you Ascend, per level.',eff:L=>`+${3*L}% Starseeds`},
+  awell:{br:'Ascendant',n:'Wellspring',max:30,minAsc:3,cost:L=>Math.round(15000*Math.pow(1.4,L)),fx:{trk:25},d:'Trickle items arrive 25% faster per level.',eff:L=>`+${25*L}% trickle`}
 };
-const TRICKLE=[['iron','copper'],['glass','gear','wire'],['circuit','steel'],['lens','motor','frame'],['prism','processor','coil']];
+const TRICKLE=[['iron','copper'],['glass','gear','wire'],['circuit','steel'],['lens','motor','frame'],['prism','processor','coil'],['wafer','film','servo'],['composite','photonic','slagcrete']];
 // Relics: permanent bonuses that stack. One is chosen from three every ascension; rarer ones turn up less often.
 // fx keys are percentages unless noted: spd machines, belt conveyors, solar solar+halo, burn burners, pulse pulses, ember Ember drops,
 // ore ore per tile, off offline output (points), haul offline hours (h), dup duplication (points), core Core power, cap Charge storage,
@@ -352,7 +361,17 @@ const RELICS={
   // Earned once, for closing the Halo Ring the first time
   ringforged:{n:'Ringforged Halo',r:'l',ring:1,fx:{spd:15,solar:25,seeds:15}},
   moonheart:{n:'Moonheart',r:'l',ring:1,fx:{ore:30,drill:20,seeds:10}},
-  slayer:{n:'Tarrasque Fang',r:'l',ring:1,fx:{seeds:100}}
+  slayer:{n:'Tarrasque Fang',r:'l',ring:1,fx:{seeds:100}},
+  barnacle:{n:'Barnacled Hull',r:'c',fx:{up:8,cost:4}},
+  ashglass:{n:'Ash Glass',r:'c',fx:{smelt:10,burn:5}},
+  tidestone:{n:'Tidestone',r:'r',fx:{ore:12,drill:8}},
+  quietgear:{n:'Quiet Gear',r:'r',fx:{fab:12,mj:6}},
+  starmoss:{n:'Starmoss',r:'r',fx:{seed:40,trk:20}},
+  mirrorcoil:{n:'Mirror Coil',r:'e',fx:{dup:5,core:15}},
+  driftcompass:{n:'Drift Compass',r:'e',fx:{haul:4,off:15}},
+  emberheart:{n:'Ember Heart',r:'e',fx:{fuel:15,ember:50,burn:10}},
+  palimpsest:{n:'Palimpsest',r:'l',fx:{mj:20,fab:20,smelt:20}},
+  twinsun:{n:'Twin Sun Sigil',r:'l',fx:{seeds:20,dup:8,spd:10}}
 };
 const FX_TEXT={spd:'machines {v}% faster',belt:'conveyors {v}% faster',solar:'solar and halo +{v}%',burn:'burner power +{v}%',pulse:'pulses {v}% faster',ember:'Ember drops +{v}%',ore:'+{v}% ore per tile',off:'+{v}% offline output',haul:'+{v} h offline time',dup:'+{v}% duplication',core:'Core power +{v}%',cap:'Charge storage +{v}%',petal:'+{v}% power per petal',drill:'drills {v}% faster',seed:'seeds regrow {v}% faster',trk:'trickle {v}% faster',smelt:'smelting {v}% faster',fab:'fabricating {v}% faster',up:'Uplinks {v}% faster',cost:'buildings {v}% cheaper',fuel:'burners {v}% hotter',mj:'research needs {v}% less Charge',nova:'Nova drops +{v}%',seeds:'+{v}% Starseeds when you Ascend',refine:'Refineries need {v}% less ore'};
 function relicText(k){const f=RELICS[k].fx;const t=Object.keys(f).map(q=>FX_TEXT[q].replace('{v}',f[q])).join(', ');return t.charAt(0).toUpperCase()+t.slice(1)+'.'}

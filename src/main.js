@@ -88,7 +88,7 @@ function modOn(k){return !!S&&(S.mod===k||(!!S.mods&&S.mods.includes(k)))}
 function moonSp(k){return !!S&&isCamp()&&!!S.moon&&S.moon.sp===k}
 function chal(){return S&&S.ch?CHALLENGES[S.ch]:null}
 // Sum of one relic stat over this game's relics, plus challenge relics (main game only)
-function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};for(const r of (S&&S.relics)||[])add(r);if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
+function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
 function rp(k){return 1+relStat(k)/100}
 function banned(t){const c=chal();return !!((c&&c.ban&&c.ban.includes(t))||(t==='combustor'&&modOn('eternal')))}
 function ascN(){return (S&&S.asc&&S.asc.n)||0}
@@ -96,7 +96,8 @@ function lifeSeeds(){return (S&&S.asc&&S.asc.total)||0}
 // Every Starseed ever earned: +1% ore per tile, +1% duplication for Fabricators and Uplinks (capped at 100%)
 function seedOreB(){const T=lifeSeeds();return Math.max(T/(T+100),.917*Math.sqrt(T/1100))}
 function seedDupB(){const T=lifeSeeds();return Math.max(.25*T/(T+25),.244*Math.sqrt(T/1100))}
-function dupP(){return seedDupB()+relStat('dup')/100}
+// Starseed duplication and Relic duplication multiply: (1+a)(1+b)−1
+function dupP(){return (1+seedDupB())*(1+relStat('dup')/100)-1}
 // Duplication past 100% gives that many guaranteed extra batches, plus a chance at one more
 const NO_DUP=['nova','ember'];
 function dupN(){const d=dupP();return Math.floor(d)+(Math.random()<d%1?1:0)}
@@ -466,12 +467,15 @@ function sim(dt){
         break;
       case 'combustor':if(b.ember>0&&pushDir(b,'ember',b.d))b.ember--;break;
       case 'reactor':if(b.nova>0){addInv('nova',b.nova);b.nova=0;novaFound()}if(b.husk>0&&pushDir(b,'husk',b.d))b.husk--;break;
-      case 'smelter':case 'foundry':
-        if(!b.run&&b.inN>=TIN[b.dn|0]&&b.outN<(b.t==='foundry'?16:4)&&(b.outN===0||b.outT===SMELT[b.inT])){b.run=true;b.prog=0;b.cur=SMELT[b.inT];b.ct=voyTime()*TT[b.dn|0]*SMELT_T[b.inT]*(b.inT==='voidstone'?(orbDone('zerog')?.5:1)*(orbDone('temper')?1/1.5:1):1);stat('c',b.inT,TIN[b.dn|0]);b.inN-=TIN[b.dn|0];if(!b.inN)b.inT=null}
-        b.active=b.run;
-        if(b.run){b.prog+=dt*sat*(B[b.t].mult||1)*rp('smelt')*(b.t==='foundry'?1+.1*nupLv('crucible'):1)/(b.ct||1);if(b.prog>=1){b.run=false;b.outT=b.cur;b.outN++;stat('p',dOut(b,b.cur));sfx('smelt',b.x+.5,b.y+.5)}}
+      case 'smelter':case 'foundry':{const F=b.t==='foundry';let carry=0;
+        // a Foundry can finish up to three batches a tick and fill all three of its slots, like three Smelters
+        for(let n=0;n<(F?3:1);n++){
+          if(!b.run&&b.inN>=TIN[b.dn|0]&&b.outN<(F?24:4)&&(b.outN===0||b.outT===SMELT[b.inT])){b.run=true;b.prog=n?carry:0;b.cur=SMELT[b.inT];b.ct=voyTime()*TT[b.dn|0]*SMELT_T[b.inT]*(b.inT==='voidstone'?(orbDone('zerog')?.5:1)*(orbDone('temper')?1/1.5:1):1);stat('c',b.inT,TIN[b.dn|0]);b.inN-=TIN[b.dn|0];if(!b.inN)b.inT=null}
+          if(!n)b.active=b.run;if(!b.run)break;
+          if(!n)b.prog+=dt*sat*(B[b.t].mult||1)*rp('smelt')*(F?1+.1*nupLv('crucible'):1)/(b.ct||1);
+          if(b.prog>=1){b.run=false;carry=b.prog-1;b.outT=b.cur;b.outN++;stat('p',dOut(b,b.cur));if(!n)sfx('smelt',b.x+.5,b.y+.5)}else break}
         b.heat+=((b.run?sat:0)-b.heat)*Math.min(1,dt*2.5);
-        if(b.outN>0&&(b.t==='foundry'?pushPorts(b,dOut(b,b.outT),outPorts(b)):pushDir(b,dOut(b,b.outT),b.d))){b.outN--;if(!b.outN)b.outT=null}
+        for(let n=0;n<(F?3:1)&&b.outN>0;n++){if(F?pushPorts(b,dOut(b,b.outT),outPorts(b)):pushDir(b,dOut(b,b.outT),b.d)){b.outN--;if(!b.outN)b.outT=null}else break}}
         break;
       case 'fab':case 'fab2':case 'assembler':{
         const r=b.rec&&RECIPES[b.rec];
@@ -480,7 +484,7 @@ function sim(dt){
           if(ok){for(const k in ri){b.buf[k]-=ri[k]*m;stat('c',k,ri[k]*m)}b.run=true;b.prog=0}
         }
         b.active=b.run;
-        if(b.run){b.prog+=dt*sat*(B[b.t].mult||1)*rp('fab')*recSpd(b.rec)/(r.t*TT[fabDn(b)]*voyTime());b.ang+=dt*sat*2;if(b.prog>=1){b.run=false;const ro=recOut(b.rec);b.outN+=ro;stat('p',dOut(b,b.rec),ro);{const x=dupN();if(x){b.outN+=ro*x;stat('p',dOut(b,b.rec),ro*x)}}if(b.rec==='lattice'&&Math.random()<.05*orbLv('reclaim')){addInv('husk');stat('p','husk')}sfx('craft',b.x+b.w/2,b.y+b.w/2)}}
+        if(b.run){b.prog+=dt*sat*(B[b.t].mult||1)*rp('fab')*recSpd(b.rec)/(r.t*TT[fabDn(b)]*voyTime());b.ang+=dt*sat*2;if(b.prog>=1){b.run=false;const ro=recOut(b.rec);b.outN+=ro;stat('p',dOut(b,b.rec),ro);{const x=dupN();b._dx=x;if(x){b.outN+=ro*x;stat('p',dOut(b,b.rec),ro*x)}}if(b.rec==='lattice'&&orbLv('reclaim')){const made=ro*(1+(b._dx||0))*worth(dOut(b,'lattice')),e=made*Math.min(1,.1*orbLv('reclaim')),n=Math.floor(e)+(Math.random()<e%1?1:0);if(n){addInv('husk',n);stat('p','husk',n)}}sfx('craft',b.x+b.w/2,b.y+b.w/2)}}
         if(r&&b.outN>0&&pushDir(b,dOut(b,b.rec),b.d))b.outN--;
         break;}
       case 'batcher':{
@@ -579,6 +583,10 @@ function padFuel(m){const M=MISSIONS[m];return Math.max(1,Math.round((1-.06*mega
 function missionN(m){return m==='ring'?ringN():m==='array'?arrayLv():m==='ark'?(S.arkN||0):m==='swarm'?swarmN():0}
 const NO_CARGO=['aether','husk','ember','nova','hull','guidance'];
 function cargoN(b){if(b.m!=='ark')return 0;const n=padNeed('ark');let c=0;for(const k in b.h)c+=Math.max(0,(b.h[k]||0)-(n[k]||0));return c}
+// Seed Ark: pick cargo straight out of Core storage instead of belting it in
+function arkPicker(b){const room=arkCap()-cargoN(b),ks=ITEM_ORDER.filter(k=>(S.inv[k]||0)>=1&&!NO_CARGO.includes(k)).sort((p,q)=>S.inv[q]-S.inv[p]).slice(0,18);
+  if(!ks.length)return '';
+  return `<div class="sec-label">Load cargo from storage · room for ${fmtN(room)}</div><div class="ms-list">${ks.map(k=>`<div class="flow" style="justify-content:space-between">${chip(k,fmtN(S.inv[k]))}<span><button class="btn" data-arkload="${k}" data-n="1000">+1k</button> <button class="btn" data-arkload="${k}" data-n="0">All that fits</button></span></div>`).join('')}</div>`}
 function cargoOf(b){const n=padNeed('ark'),o={};for(const k in b.h){const v=(b.h[k]||0)-(n[k]||0);if(v>0)o[k]=v}return o}
 function padPay(m){const M=MISSIONS[m];if(!M.pay)return{};const k=(M.grow?Math.pow(M.grow,missionN(m)):1)*(m==='ring'&&orbDone('ringeff')?.8:1),o={};for(const i in M.pay)o[i]=Math.round(M.pay[i]*k);return o}
 function rocketParts(){return {hull:orbDone('hulls')?20:ROCKET.hull,guidance:ROCKET.guidance}}
@@ -1132,12 +1140,13 @@ function showAscension(){
   h+=baneRow();const hRel=h;h='';
   const brs=[...new Set(Object.keys(SS).map(k=>SS[k].br||''))];
   for(const br of brs){
-  h+=`<div class="sec-label">${br?'Starseeds · '+br:'Starseed shop'}</div>${br==='Deep space'&&ascN()<2?'<p style="font-size:14px">For the late game, which opens from your second ascension.</p>':''}<div class="ms-list">${Object.keys(SS).filter(k=>(SS[k].br||'')===br&&!(SS[k].minAsc&&ascN()<SS[k].minAsc&&!ssLv(k))).map(k=>{const u=SS[k],L=ssLv(k),mx=L>=u.max,lock=u.req&&!ssLv(u.req),c=mx?0:u.cost(L),ok=!mx&&!lock&&A.seeds>=c;
+  if(!Object.keys(SS).some(k=>(SS[k].br||'')===br&&!(SS[k].minAsc&&ascN()<SS[k].minAsc&&!ssLv(k))))continue;
+  h+=`<div class="sec-label">${br?'Starseeds · '+br:'Starseed shop'}</div>${br==='Ascendant'?'<p style="font-size:14px">Deep upgrades for a big Starseed bank. Each level costs a good deal more than the last.</p>':''}${br==='Deep space'&&ascN()<2?'<p style="font-size:14px">For the late game, which opens from your second ascension.</p>':''}<div class="ms-list">${Object.keys(SS).filter(k=>(SS[k].br||'')===br&&!(SS[k].minAsc&&ascN()<SS[k].minAsc&&!ssLv(k))).map(k=>{const u=SS[k],L=ssLv(k),mx=L>=u.max,lock=u.req&&!ssLv(u.req),c=mx?0:u.cost(L),ok=!mx&&!lock&&A.seeds>=c;
     let d=u.d;if(k==='trkT')d+=` Now: ${L?trickleItems().map(i=>ITEMS[i].n).join(', '):'nothing'}.${L<TRICKLE.length?' Next adds '+TRICKLE[L].map(i=>ITEMS[i].n).join(', ')+'.':''}`;
     if(k==='seedv'&&L)d+=` ${SEEDS.length} seed${SEEDS.length===1?'':'s'} on this moon.`;
     if(k==='core'&&L&&coreB()&&coreB().w<coreWant())d+=' <strong>Waiting:</strong> clear the tiles around the Core.';
     if(lock)d+=` Needs ${SS[u.req].n} first.`;
-    return card(`${u.n} · level ${L}`,u.eff(L),d,mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-ss="${k}">✦ ${c}</button>`)}).join('')}</div>`;
+    return card(`${u.n} · level ${L}`,u.eff(L),d,mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-ss="${k}">✦ ${c.toLocaleString()}</button>`)}).join('')}</div>`;
   }
   const hShop=h,g=ascSeeds();
   const mulTxt=[seedTierMul()>1?`×${seedTierMul().toFixed(2)} from tiers`:'',modSeedMul()!==1?`×${modSeedMul()} from this moon`:'',ringN()?`×${ringSeedMul().toFixed(2)} from the Halo Ring`:'',objMul()>1?`×${objMul().toFixed(2)} from objectives`:''].filter(Boolean).join(', ');
@@ -1467,7 +1476,8 @@ function placeWrecks(){const n=8+((S.moon&&S.moon.r)||1),R=Math.random;let got=0
   save()}
 function galDist(){const N=galNodes(),g=galState(),d=new Map(),q=[];for(const v of g.vis){d.set(v,0);q.push(v)}
   while(q.length){const c=q.shift(),k=d.get(c);if(k>=galSight())continue;for(const j of N[c].adj)if(!d.has(j)){d.set(j,k+1);q.push(j)}}return d}
-function galReach(){const N=galNodes(),v=new Set(galState().vis),o=new Set();for(const id of v)for(const j of N[id].adj)if(!v.has(j))o.add(j);return [...o].sort((a,b)=>N[a].r-N[b].r||N[a].a-N[b].a)}
+// you can travel to any moon next to one you've visited; with all three Deep Array dishes, to any up to two links out
+function galReach(){const N=galNodes(),v=new Set(galState().vis),o=new Set(),depth=arrayLv()>=3?2:1;let front=[...v];for(let k=0;k<depth;k++){const nx=[];for(const id of front)for(const j of N[id].adj)if(!v.has(j)&&!o.has(j)){o.add(j);nx.push(j)}front=nx}return [...o].sort((a,b)=>N[a].r-N[b].r||N[a].a-N[b].a)}
 // % from each finished band in a quadrant
 function galQuad(q){const N=galNodes(),v=new Set(galState().vis);let p=0;BANDS.forEach((B0,bi)=>{const ms=N.filter(n=>n.q===q&&bandOf(n.r)===bi);if(ms.length&&ms.every(n=>v.has(n.id)))p+=B0.p});return p}
 function galCalc(){GALP={};if(!S.gal)return;QUADS.forEach((Q,q)=>{GALP[Q.perk]=(GALP[Q.perk]||0)+galQuad(q)/100})}
@@ -3039,7 +3049,7 @@ function bufRow(b){
     case 'separator':{const ks=Object.keys(b.oq).filter(k=>b.oq[k]>0);return `<div class="flow"><span class="lbl">In</span>${chip('starsand',b.n.toLocaleString()+'/1,000')}<span class="lbl">· ${Math.round(rareShare()*100)}% Rare earth per batch</span></div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>`+(ks.length?`<div class="flow"><span class="lbl">Out</span>${ks.map(k=>chip(k,b.oq[k])).join('')}</div>`:'')+`<div class="flow"><span class="lbl">One batch every ${fmtRate(20/gridMul())}s at full power</span></div>`}
     case 'spaceport':{if(!b.m)return '<div class="flow"><span class="lbl">Choose a mission below.</span></div>';const M=MISSIONS[b.m],n=padNeed(b.m);
       let h=`<div class="flow"><span class="lbl">${M.n}${b.m==='ring'?` ${ringN()+1} of 12`:b.m==='lab'?` ${(S.orb.mods||0)+1} of ${labMax()}`:M.max&&b.m!=='ring'?` ${missionN(b.m)+1} of ${M.max}`:''}</span></div><div class="ms-req">`+Object.keys(n).map(k=>{const v=b.h[k]||0;return `<span class="req${v>=n[k]?' done':''}"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${fmtN(v)}/${fmtN(n[k])}<i style="width:${Math.min(100,v/n[k]*100)}%"></i></span>`}).join('');
-      if(b.m==='ark'){const v=cargoN(b),c=arkCap();h+=`<span class="req${v>=c?' done':''}">cargo ${fmtN(v)}/${fmtN(c)}<i style="width:${Math.min(100,v/c*100)}%"></i></span>`}
+      if(b.m==='ark'){const v=cargoN(b),c=arkCap();h+=`<span class="req${v>=c?' done':''}">cargo ${fmtN(v)}/${fmtN(c)}<i style="width:${Math.min(100,v/c*100)}%"></i></span>`;if(v<c)h+=`</div>${arkPicker(b)}<div class="ms-req">`}
       if(b.m==='kits'){const v=kitN(b.h),c=kitCap();h+=`<span class="req${v>=c?' done':''}"><img src="${ICON.kitf}" alt="Experiment kits">${fmtN(v)}/${fmtN(c)} kits<i style="width:${Math.min(100,v/c*100)}%"></i></span>`}
       return h+`</div>`+(b.st?`<div class="prog"><b style="width:${b.p*100}%"></b></div>`:'')}
     case 'railterm':{const rs=b.routes||[];return `<div class="flow"><span class="lbl">${b.role?'Receiving':'Sending'} · ${b.q.length} / ${termCap(b.role)} stored · shuttles carry ${shCap()}</span>${b.q.length?cnt(b.q.slice(0,400)):''}</div>`+(b.role?'':`<div class="flow"><span class="lbl">${rs.length?'Reaches '+rs.map(r=>{const t=S.bs.get(r.to);return `${t?TLAB[t.lab]:'?'} (${r.n} tiles, ${fmtRate(2*r.len/(shSpd()*gridMul()))}s round trip)`}).join(', '):'Lay Mag-rail from this terminal to a receiving terminal'}</span></div>`)}
@@ -3109,6 +3119,7 @@ elSheet.addEventListener('click',e=>{
   else if(el.dataset.act==='padload'){const n=padLoad(b);showToast(n?`Loaded ${n.toLocaleString()} items from storage`:'Nothing in storage this mission still needs');refreshSheet()}
   else if(el.dataset.act==='padgo'){if(b.m==='kits'&&!kitN(b.h)){showToast('Load some kits first');return}b.go=true;showToast(b.m==='ark'?'It launches as soon as the module, rocket and fuel are in. Cargo loaded by then goes along.':'It launches as soon as the rocket and fuel are loaded')}
   else if(el.dataset.ast){b.tg=+el.dataset.ast;renderSheet();sfx('tick')}
+  else if(el.dataset.arkload){const k=el.dataset.arkload,want=+el.dataset.n||Infinity,room=arkCap()-cargoN(b),n=Math.floor(Math.min(want,room,S.inv[k]||0));if(n<=0){showToast(room<=0?'The Ark is full':'None in storage');return}S.inv[k]-=n;b.h[k]=(b.h[k]||0)+n;sfx('tick');renderSheet()}
   else if(el.dataset.deep){b.deep=el.dataset.deep==='1';renderSheet();sfx('tick')}
   else if(el.dataset.dku){const k=el.dataset.dku,u=DOCK_UP[k],L=dku(k);if(!u||L>=u.max)return;const c=u.cost(L);if((S.inv.iridium||0)<c){showToast(`Needs ${c.toLocaleString()} Iridium in storage`);return}
     S.inv.iridium-=c;S.dku=S.dku||{};S.dku[k]=L+1;sfx('fanfare');showToast(`${u.n} ${L+1}`);renderSheet();save()}
@@ -3695,7 +3706,7 @@ function techName(id){if(isRep(id)){const k=id.slice(4);return `${REPEAT[k].n} $
 function techCost(id){
   const md=1-Math.min(.5,relStat('mj')/100);
   if(!isRep(id))return{mj:Math.round(TECH[id].mj*md),items:TECH[id].items};
-  const k=id.slice(4),R=REPEAT[k],n=repLv(k),set=R.sets[n%R.sets.length],m=Math.pow(R.igrow,n),items={};
+  const k=id.slice(4),R=REPEAT[k],n=repLv(k),SL=n>=20&&R.sets20?R.sets20:n>=15&&R.sets15?R.sets15:R.sets,set=SL[n%SL.length],m=Math.pow(R.igrow,n),items={};
   for(const i in set)items[i]=Math.max(1,Math.round(set[i]*m));
   return{mj:Math.round(R.mj*Math.pow(R.grow,n)*md),items};
 }
@@ -4385,7 +4396,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={dupP:()=>dupP(),tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.
