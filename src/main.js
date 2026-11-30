@@ -4,6 +4,7 @@ import {genGalaxy,moonSeedMul,QUADS,BANDS,bandOf,SPECIALS,BIAS,GAL_RINGS} from '
 import {FIRST_STEPS,HOWTO,FAQ} from './data/guide.js';
 import {STARS,PATHS,VOY_THIN,HELM,AST_KINDS,IRID_PER_CHART,DOCK_UP} from './data/voyage.js';
 import {LB_URL} from './data/leaderboard.js';
+import {RUNES,RUNE_LBL} from './data/runes.js';
 import {CLIENTS,TIMED_SIZES,OBJECTIVES,OBJ_BONUS,OBJ_ALL,BANES,ACH} from './data/goals.js';
 import {EV,CANDY_UP} from './data/event.js';
 import {makeDefense} from './defense.js';
@@ -88,8 +89,26 @@ function modOn(k){return !!S&&(S.mod===k||(!!S.mods&&S.mods.includes(k)))}
 function moonSp(k){return !!S&&isCamp()&&!!S.moon&&S.moon.sp===k}
 function chal(){return S&&S.ch?CHALLENGES[S.ch]:null}
 // Sum of one relic stat over this game's relics, plus challenge relics (main game only)
-function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
+function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};if(S&&isCamp()&&voyN()>=1)for(const id of runeEq())v+=runeFx(id,k);for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
 function rp(k){return 1+relStat(k)/100}
+// ---------- Runes: chosen trade-offs, from your first Voyage on. Kept per save slot in META.runes ----------
+function runeData(){META.runes=META.runes||{};return META.runes[CUR]=META.runes[CUR]||{own:{},eq:[]}}
+function runeSlots(){return voyN()<1?0:Math.min(6,1+voyN()+helmLv('glyph'))}
+const RUNE_RANK=[1,1.5,2];
+function runeRank(id){return Math.max(1,Math.min(3,runeData().own[id]||0))}
+function runeFx(id,k){const f=RUNES[id]&&RUNES[id].fx;if(!f||!f[k])return 0;return f[k]>0?f[k]*RUNE_RANK[runeRank(id)-1]:f[k]}
+function runeEq(){const R0=runeData(),n=runeSlots();return R0.eq.filter(id=>RUNES[id]&&R0.own[id]).slice(0,n)}
+function runeGrant(minR){const ord='crel',lo=ord.indexOf(minR||'c'),pool=Object.keys(RUNES).filter(id=>ord.indexOf(RUNES[id].r)>=lo);let tot=0;for(const id of pool)tot+=RARITY[RUNES[id].r].w;let x=Math.random()*tot,pick=pool[0];
+  for(const id of pool){x-=RARITY[RUNES[id].r].w;if(x<=0){pick=id;break}}const R0=runeData();R0.own[pick]=(R0.own[pick]||0)+1;saveMeta();return pick}
+function runeLine(id,full){const f=RUNES[id].fx;return Object.keys(f).map(k=>{const v=full?runeFx(id,k):f[k],a=Math.abs(Math.round(v*10)/10);return `<span style="color:${v>0?'#72e3b2':'#ff9a9a'}">${v>0?'+':'−'}${a}${k==='haul'?' h':'%'} ${RUNE_LBL[k]||k}</span>`}).join(' · ')}
+function runeName(id){return `<span style="color:${RARITY[RUNES[id].r].col}">${RUNES[id].n}</span>`}
+function runeTab(){const R0=runeData(),n=runeSlots(),eq=runeEq(),own=Object.keys(R0.own).filter(id=>RUNES[id]&&R0.own[id]>0).sort((a,b)=>'lerc'.indexOf(RUNES[a].r)-'lerc'.indexOf(RUNES[b].r)||RUNES[a].n.localeCompare(RUNES[b].n));
+  const card=id=>{const on=eq.includes(id),c=R0.own[id];return `<div class="ms${on?' cur':''}"><div class="ms-top"><h4>${runeName(id)}${c>1?` · rank ${runeRank(id)}`:''}</h4><span class="st">${RARITY[RUNES[id].r].n}${c>1?' ×'+c:''}</span></div><div class="ms-unl">${runeLine(id,true)}<br><i>${RUNES[id].d}</i></div><div class="actions"><button class="btn${on?'':' primary'}" data-rune="${id}"${!on&&eq.length>=n?' disabled':''}>${on?'Take off':'Wear'}</button></div></div>`};
+  return `<p class="guide">Runes are trade-offs you choose: each gives a strong bonus and asks something back. Wear up to <strong>${n}</strong> at once (one more slot with each Voyage, and Rune slots in the Helm). You find one every time you Ascend during a Voyage, two when you Voyage, and a Legendary for slaying the Tarrasque. A second and third copy of a rune make its bonus 1.5× and 2× as strong; the price stays the same. Change them whenever you like.</p>
+  <div class="sec-label">Worn · ${eq.length} of ${n}</div><div class="ms-list">${eq.length?eq.map(card).join(''):'<p class="guide">None worn.</p>'}</div>
+  <div class="sec-label">Your runes · ${own.length}</div><div class="ms-list">${own.filter(id=>!eq.includes(id)).map(card).join('')||'<p class="guide">No more runes yet.</p>'}</div>`}
+function runeStarter(){if(!isCamp()||voyN()<1)return;const R0=runeData();if(R0.init)return;R0.init=1;const got=[runeGrant('c'),runeGrant('c'),runeGrant('r'),runeGrant('e')];
+  whenIdle(()=>openModal(`<span class="eyebrow">New: Runes</span><h1>Runes</h1><p>Voyagers find runes: trade-offs you choose to wear. Each gives a strong bonus and asks something back.</p><p>To start you off: ${got.map(runeName).join(', ')}.</p><p>Wear them from <strong>Ascension → Runes</strong>. You have ${runeSlots()} slot${runeSlots()===1?'':'s'}.</p><button class="btn primary" data-asctab="runes">See my runes</button>`))}
 function banned(t){const c=chal();return !!((c&&c.ban&&c.ban.includes(t))||(t==='combustor'&&modOn('eternal')))}
 function ascN(){return (S&&S.asc&&S.asc.n)||0}
 function lifeSeeds(){return (S&&S.asc&&S.asc.total)||0}
@@ -1122,7 +1141,7 @@ function novaMenu(){
 function showAscension(){
   const A=S.asc,T=lifeSeeds(),n=ascN();
   const card=(title,eff,desc,right)=>`<div class="ms cur"><div class="ms-top"><h4>${title}</h4><span class="st">${eff}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${desc}</div>${right||''}</div></div>`;
-  const sl=starMenu(),tb=[['ascend','Ascend'],['shop','Shop'],['relics','Relics']];if(sl)tb.push(['star','Starlight']);if(voyN()||isUnl('starship')||megaSt('starship')||late())tb.push(['voy','Voyage']);
+  const sl=starMenu(),tb=[['ascend','Ascend'],['shop','Shop'],['relics','Relics']];if(sl)tb.push(['star','Starlight']);if(voyN()||isUnl('starship')||megaSt('starship')||late())tb.push(['voy','Voyage']);if(voyN()>=1)tb.push(['runes','Runes']);
   const head=`<div class="card-head"><h3>Ascension</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>${tabs('asc',tb)}`,t=TAB.asc;
   let h=`<p><strong>${A.seeds.toLocaleString()} Starseeds</strong> to spend · ${T.toLocaleString()} earned in all · ${n} ascension${n===1?'':'s'}</p>
   ${S.moon?`<p style="font-size:14px">This moon: <strong>${S.moon.n}</strong> (${moonWhere(S.moon)}). ${moonTraits({mods:modList(),bias:S.moon.bias,sp:S.moon.sp}).join(' ')} Starseeds ×${modSeedMul()} when you leave.</p>`:S.mod&&MODS[S.mod]?`<p style="font-size:14px">This moon: <strong>${MODS[S.mod].n}</strong>. ${MODS[S.mod].d} Starseeds ×${MODS[S.mod].seeds} when you leave.</p>`:''}
@@ -1153,7 +1172,7 @@ function showAscension(){
   const asc=`<div class="sec-label">Ascend</div>`+(canAscend()?`<div class="ms cur"><div class="ms-unl">Leave this moon for a fresh one and bank <strong>${g.toLocaleString()} Starseed${g===1?'':'s'}</strong>.<br><b>You keep:</b> Starseeds and everything bought with them, Relics, Ember and Nova shards, Nova upgrades, your Commander and blueprints.<br><b>Left behind:</b> buildings, storage, research, Factory upgrades, petals and tiers.</div><div class="ms-unl" style="font-size:12.5px;opacity:.8">Starseeds grow with the square root of what’s in storage: ${(S.inv.aether||0).toLocaleString()} Aether + 3 × ${(S.inv.husk||0).toLocaleString()} husks${mulTxt?', '+mulTxt:''}. Husks are what Reactors leave behind; belt them to the Core.</div>
   <button class="btn primary" data-ascend>Choose your next moon →</button></div>`:hasAether()?`<p class="guide">Ascension ${ascN()+1} needs at least <strong>${ascMin().toLocaleString()} Starseeds</strong>, and right now you’d get ${ascSeeds().toLocaleString()}. Store more Aether and husks, or climb more grid and furnace tiers.</p>`:'<p class="guide">Ascending trades the Aether in your storage for Starseeds and a fresh moon. Build a Refinery, keep some Aether in storage, and this is where you leave from.</p>');
   {const k='<div class="sec-label">Always on</div>',x=hAsc.indexOf(k);h=hAsc.slice(0,x)+asc+hAsc.slice(x)}
-  openModal(head+(t==='voy'?voyTab():t==='shop'?`<p class="guide"><strong>${A.seeds.toLocaleString()} Starseeds</strong> to spend. Everything here is permanent.</p>`+hShop:t==='relics'?hRel:t==='star'?sl:h));
+  openModal(head+(t==='runes'?runeTab():t==='voy'?voyTab():t==='shop'?`<p class="guide"><strong>${A.seeds.toLocaleString()} Starseeds</strong> to spend. Everything here is permanent.</p>`+hShop:t==='relics'?hRel:t==='star'?sl:h));
 }
 function relicTitle(k){return `<span style="color:${RARITY[RELICS[k].r].col}">${RELICS[k].n}</span>`}
 // Three different Relics, weighted by rarity; challenge relics never come from here
@@ -1198,7 +1217,8 @@ function doAscend(mod){
     up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,nova:S.flags.nova,ascHint:1},refined:S.refined||0,seen:S.seen,bs:[],fromCode:1,
     ss:S.ss||{},nup:S.nup||{},relics:S.relics||[],relicPick:S.relicPick||relicOffer(),mod,mods,moon,gal,past,irid:S.irid||0,voy:S.voy||null,starOffer:S.starOffer||null,arrLv:S.arrLv||0,starlight:S.starlight||0,sl:S.sl||{},boreWins:S.boreWins||0,banes:S.banes||[],banePick:baneOffer(),ach:S.ach||{},mkRep:S.mkRep||{},mkTot:S.mkTot||0,mkComm:S.mkComm||0,mkCommSkip:S.mkCommSkip||0,mkTimed:S.mkTimed||0,mkHuge:S.mkHuge||0,objAll:S.objAll||0};if(S.relicPick)d.relicExtra++;if(moon&&moon.sp==='anomaly')d.relicExtraR++;
   start(d);GALP=null;if(moon&&moon.sp==='derelict')placeWrecks();cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,'#d8b4ff',60);sfx('fanfare');
-  setTimeout(()=>openModal(`<span class="eyebrow">Ascension ${S.asc.n}</span><h1>A new moon</h1><p>The foundry wakes on fresh ground. You brought <strong>+${got} Starseed${got===1?'':'s'}</strong> (${S.asc.seeds} banked)${arkN?`, ${arkN.toLocaleString()} items from your Seed Ark`:''}${inv.ember?`, ${inv.ember.toLocaleString()} Ember shards${ddRefund?` (${ddRefund.toLocaleString()} refunded from your Deep Drills)`:''}`:''}${inv.nova?`, ${inv.nova} Nova shard${inv.nova===1?'':'s'}`:''} and your Commander. Core power is now ${fmtW(coreKW())}${S.asc.n?' and you have +'+S.asc.n+' Commander point'+(S.asc.n===1?'':'s')+' from ascending':''}.</p>${moon?`<p>You land on <strong>${moon.n}</strong>. ${moonTraits({mods,bias:moon.bias,sp:moon.sp}).join(' ')}</p>`:mod?`<p>This moon: <strong>${MODS[mod].n}</strong>. ${MODS[mod].d}</p>`:''}<p>The tutorial is behind you: everything up to the main game is unlocked. Next up is <strong>${MS[TUT].n}</strong>.</p>${S.relicPick?'<button class="btn primary" data-relicshow>Choose your Relic</button>':'<button class="btn primary" data-close>Begin</button>'}`),500);
+  const rn=isCamp()&&voyN()>=1?runeGrant():null;
+  setTimeout(()=>openModal(`<span class="eyebrow">Ascension ${S.asc.n}</span><h1>A new moon</h1>${rn?`<p>You found a rune: <strong>${runeName(rn)}</strong>. Wear it from Ascension → Runes.</p>`:''}<p>The foundry wakes on fresh ground. You brought <strong>+${got} Starseed${got===1?'':'s'}</strong> (${S.asc.seeds} banked)${arkN?`, ${arkN.toLocaleString()} items from your Seed Ark`:''}${inv.ember?`, ${inv.ember.toLocaleString()} Ember shards${ddRefund?` (${ddRefund.toLocaleString()} refunded from your Deep Drills)`:''}`:''}${inv.nova?`, ${inv.nova} Nova shard${inv.nova===1?'':'s'}`:''} and your Commander. Core power is now ${fmtW(coreKW())}${S.asc.n?' and you have +'+S.asc.n+' Commander point'+(S.asc.n===1?'':'s')+' from ascending':''}.</p>${moon?`<p>You land on <strong>${moon.n}</strong>. ${moonTraits({mods,bias:moon.bias,sp:moon.sp}).join(' ')}</p>`:mod?`<p>This moon: <strong>${MODS[mod].n}</strong>. ${MODS[mod].d}</p>`:''}<p>The tutorial is behind you: everything up to the main game is unlocked. Next up is <strong>${MS[TUT].n}</strong>.</p>${S.relicPick?'<button class="btn primary" data-relicshow>Choose your Relic</button>':'<button class="btn primary" data-close>Begin</button>'}`),500);
 }
 
 
@@ -1224,7 +1244,10 @@ function voyPath(){return isCamp()&&S.voy&&PATHS[S.voy.path]?S.voy.path:null}
 // Starship unlocks once you've closed a Halo Ring and a Dyson shell, on any moon
 function voyReady(){return (S.ringWins||0)>=1&&((S.starlight||0)>0||Object.values(S.sl||{}).some(v=>v>0))}
 function voyCharts(){return Math.floor(Math.cbrt(lifeSeeds()+ascSeeds())*(1+.1*voyN())*starP('charts'))+iridCharts()}
-function iridCharts(){return Math.floor((S.irid||0)/IRID_PER_CHART)}
+// Iridium buys Starcharts at a rising price: the nth costs n × 2,000 delivered, and no more than 20 per Voyage
+const IRID_CHART_MAX=20;
+function iridCharts(){const i=S.irid||0;return Math.min(IRID_CHART_MAX,Math.floor((Math.sqrt(1+8*i/IRID_PER_CHART)-1)/2))}
+function iridNext(){const n=iridCharts();return n>=IRID_CHART_MAX?0:IRID_PER_CHART*(n+1)*(n+2)/2-(S.irid||0)}
 function shipBuilt(){for(const b of S.bs.values())if(b.t==='starship'&&!b.bp)return true;return false}
 function canVoyage(){return isCamp()&&ssLv('starship')>=1&&megaSt('starship')>=MEGA.starship.stages&&shipBuilt()}
 function starOffer(){if(S.starOffer&&S.starOffer.length)return S.starOffer;const ks=Object.keys(STARS),o=[];const n=3+helmLv('sense');
@@ -1238,7 +1261,7 @@ function voyTab(){const v=S.voy||{},L=megaSt('starship'),st=curStar();
   if(canVoyage())h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship is ready</h4><span class="st">+${voyCharts()} Starcharts</span></div><div class="ms-unl">Starcharts come from every Starseed you’ve earned since the last Voyage (cube root), counting this moon’s${starP('charts')>1?`, doubled for the ${curStar().n}`:''}, plus 1 for every ${IRID_PER_CHART.toLocaleString()} Iridium delivered to the Core (${iridCharts()} so far).</div><button class="btn primary" data-voyopen>Choose your road and launch →</button></div>`;
   else if(ssLv('starship'))h+=`<div class="ms cur"><div class="ms-top"><h4>Build the Starship</h4><span class="st">${megaSt('starship')} of 5 stages</span></div><div class="ms-unl">${shipBuilt()?'Belt each stage’s materials into the Starship: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite. Each stage needs half as much again as the last.':'Place the Starship (5×5, in the build bar) and belt in its five stages: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
   else h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship</h4><span class="st">${ascN()>=2?'Plans: 300,000 Starseeds':'Locked'}</span></div><div class="ms-unl">${ascN()>=2?'Buy the Starship plans in the Starseed shop (Shop tab, Voyage), then build it: a five-stage megaproject that ends in a launch.':'Opens from your second ascension, in the Starseed shop.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
-  h+=`<p class="guide">Iridium delivered to the Core: <strong>${(S.irid||0).toLocaleString()}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (1 per ${IRID_PER_CHART.toLocaleString()}).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
+  h+=`<p class="guide">Iridium delivered to the Core: <strong>${(S.irid||0).toLocaleString()}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (each costs more: the next needs ${iridNext()?iridNext().toLocaleString()+' more':'nothing, you’re at the limit of '+IRID_CHART_MAX}; up to ${IRID_CHART_MAX} per Voyage).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
   if(voyN()||(v.charts||0))h+=helmMenu();
   return h}
 function showStarPick(){
@@ -1256,7 +1279,8 @@ function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
     asc:{n:0,seeds:0,total:0},up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,ascHint:1},seen:{},bs:[],fromCode:1,ss,nup,ach:S.ach||{},
     voy:{n:v.n+1,charts:(v.charts||0)+got,total:(v.total||0)+got,helm:H,path:k,hist:[...(v.hist||[]),{path:v.path||v.star||'home',seeds:lifeSeeds()+ascSeeds()}]}};
   start(d);GALP=null;cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,PATHS[k].col,80);sfx('fanfare');
-  setTimeout(()=>openModal(`<span class="eyebrow">Voyage ${S.voy.n}</span><h1>${PATHS[k].n}</h1><p>The Starship settles into orbit around a new sun, and the foundry wakes on a moon no one has touched. You have <strong>${S.voy.charts} Starcharts</strong> to spend in the Helm (Powers → Ascension → Voyage).</p><p>${PATHS[k].d}</p><p>Ore patches are scarcer out here. Once you sign the Grid Charter you can build a <strong>Barge Dock</strong> and mine the asteroids that pass by, and now and then a small one lands on the moon itself.</p><button class="btn primary" data-close>Begin again</button>`),900)}
+  const rv=[runeGrant('r'),runeGrant('r')];
+  setTimeout(()=>openModal(`<span class="eyebrow">Voyage ${S.voy.n}</span><h1>${PATHS[k].n}</h1><p>Two runes came with you: ${rv.map(runeName).join(' and ')}. You now have ${runeSlots()} rune slots.</p><p>The Starship settles into orbit around a new sun, and the foundry wakes on a moon no one has touched. You have <strong>${S.voy.charts} Starcharts</strong> to spend in the Helm (Powers → Ascension → Voyage).</p><p>${PATHS[k].d}</p><p>Ore patches are scarcer out here. Once you sign the Grid Charter you can build a <strong>Barge Dock</strong> and mine the asteroids that pass by, and now and then a small one lands on the moon itself.</p><button class="btn primary" data-close>Begin again</button>`),900)}
 
 
 // ---------- the launch ----------
@@ -2936,6 +2960,7 @@ function tipText(){
 }
 function hudTick(force){
   if(TQ_PEND&&elModal.hidden&&!CUT)tqLost();
+  if(S&&elModal.hidden&&!CUT&&voyN()>=1&&!runeData().init)runeStarter();
   if(S&&isCamp()&&tqState()>=1){if(S.rec&&!S.rec.includes('shell'))S.rec.push('shell');if(!TQ_PEND&&!CUT&&elModal.hidden)artilleryNews()}
   // goal
   const m=MS[S.ms];
@@ -3281,6 +3306,8 @@ elCard.addEventListener('click',e=>{
   else if(b.hasAttribute('data-dfinish')){if(S.mode!=='daily'||S.dEnd)return;if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();b.textContent=`Tap again: final score ${Math.floor(S.dscore||0).toLocaleString()}`;return}S.dEnd=true;dLock();save();showDailyEnd(false)}
   else if(b.hasAttribute('data-dend'))showDailyEnd(false);
   else if(b.dataset.tq){TQ_PEND=0;if(b.dataset.tq==='win')closeModal();else tqChoice(b.dataset.tq)}
+  else if(b.dataset.rune){const R0=runeData(),id=b.dataset.rune,eq=runeEq();if(eq.includes(id))R0.eq=eq.filter(x=>x!==id);else if(eq.length<runeSlots())R0.eq=[...eq,id];saveMeta();sfx('tick');S._statDirty=1;showAscension()}
+  else if(b.dataset.asctab){TAB.asc=b.dataset.asctab;showAscension()}
   else if(b.dataset.lb){showBoard(b.dataset.lb)}
   else if(b.hasAttribute('data-lbpost')){lbPost()}
   else if(b.dataset.dsend){dSend=b.dataset.dsend;showDailyEnd(false)}
@@ -4295,9 +4322,9 @@ function tqEnd(){const C=CUT;CUT=null;TQ_TEST=C.tester;cutUI(false);cam.x=C.cam0
     tqLost()}
   else{
     if(!C.tester){setTq(2);for(const b of S.bs.values())if(b.t==='artillery')b.n=Math.max(0,(b.n||0)-100)}
-    S.relics=S.relics||[];const fang=!C.tester&&!S.relics.includes('slayer');if(fang)S.relics.push('slayer');
+    S.relics=S.relics||[];const fang=!C.tester&&!S.relics.includes('slayer');if(fang)S.relics.push('slayer');const lrune=!C.tester&&voyN()>=1?runeGrant('l'):null;
     const spot=C.tester?null:tqRemainsSpot(C.mon.x,C.mon.y);if(spot&&!C.tester){const r=place('remains',spot[0],spot[1],0,true);if(r&&typeof r==='object')r.bp=false}
-    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>Ten thousand shells, and it finally fell.</p>${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
+    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>Ten thousand shells, and it finally fell.</p>${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${lrune?`<p>From its hoard, a Legendary rune: <strong>${runeName(lrune)}</strong>.</p>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
     if(!C.tester)setTimeout(heartReward,600)}}
 function tqLost(){openModal(`<span class="eyebrow">Deep Core Bore</span><h1>The moon is lost</h1><p>The Tarrasque crushed the Core and slid back into the deep. Nothing we built could stop it.</p><p>You can <strong>Ascend</strong> and start fresh on a new moon, with your Starseeds as usual. There, we’ll have artillery ready to develop.</p><p>Or you can <strong>turn back time</strong> to just before the Bore reached the heart and keep this moon. The Bore drops back a stage, and Artillery is yours to build right here.</p>
       <div class="actions">${TQ_TEST?'<button class="btn primary" data-tq="win">Back to the game (tester run)</button>':'<button class="btn primary" data-tq="asc">Ascend</button><button class="btn" data-tq="back">Turn back time</button>'}</div>`);TQ_PEND=TQ_TEST?0:1}

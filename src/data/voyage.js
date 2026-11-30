@@ -31,6 +31,7 @@ export const HELM={
   // Ascending
   oldlight:{br:'Ascending',n:'Old light',max:10,cost:L=>5+3*L,d:'+15% Starseeds when you Ascend, per level.'},
   wider:{br:'Ascending',n:'Wider choice',max:2,cost:L=>[12,30][L],d:'One more Relic to choose from every time you pick a Relic, per level.'},
+  glyph:{br:'Ascending',n:'Rune slots',max:2,cost:L=>[20,50][L],d:'One more rune slot per level.'},
   finer:{br:'Ascending',n:'Finer Relics',max:1,cost:()=>40,d:'Every Relic you’re offered is Rare or better.'},
   absolve:{br:'Ascending',n:'Absolution',max:3,cost:L=>15+15*L,d:'Your oldest bane stops counting, per level.'},
   // Starting out

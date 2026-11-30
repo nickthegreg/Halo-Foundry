@@ -1,6 +1,12 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:97,date:'2026-11-30',title:'Runes',items:[
+    'New for Voyagers: Runes. 26 trade-offs to collect and wear, from Haste (+15% machine speed, −10% ore) to the Legendary Iron Crown. Each gives a strong bonus and asks something back.',
+    'Wear one more rune for each Voyage you’ve made, and buy up to two more slots in the Helm. Find one every time you Ascend during a Voyage, two when you Voyage, and a Legendary for slaying the Tarrasque. Extra copies make a rune’s bonus 1.5× and 2× as strong.',
+    'Voyagers get four runes to start. Find them under Ascension → Runes.',
+    'Iridium Starcharts now get dearer as you go: the first takes 2,000 Iridium, the second 4,000 more, and so on, up to 20 per Voyage.'
+  ]},
   {n:96,date:'2026-11-30',title:'Deep pockets',items:[
     'New Starseed shop branch, Ascendant (from Ascension 3): Starforge, Stellar grid, Deep veins, Steady hands, Twinning, Seed compound and Wellspring. Up to 50 levels each, every level dearer than the last, for when Starseeds pile up into the millions.',
     'Trickle: items goes up to 7 levels: Wafers, Films and Servos, then Composite, Photonic chips and Slagcrete.',
