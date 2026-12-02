@@ -1,6 +1,13 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:104,date:'2026-12-02',title:'Barges: mined-out rocks and long-range runs',items:[
+    'Asteroids at 0% leave the list. Each barge now claims its hold as it sets off, so a rock’s ore drops as barges go out, and once it’s mined out your docks move straight on to the nearest rock left. Before, a dock could sit idle on a nearly empty rock until it drifted away.',
+    'Barges already on the way to a mined-out rock still bring their hold home.',
+    'Long-range runs show when each barge is due back, in the dock panel and its status line, and the fuel line shows what a long-range run costs.',
+    'Barges out on a trip finish it while you’re away, and their holds unload when you come back. Before, they waited until you returned.',
+    'Speed changes during a long-range run now count as they happen: with Tidal Pull, the night half of the trip goes at double speed instead of the whole run keeping the speed it set off with.'
+  ]},
   {n:103,date:'2026-12-02',title:'Smoother late game',items:[
     'Big factories run much more smoothly. Launch Rings sending up hundreds of petals a second no longer flood the screen with thousands of sparkles; each petal still gets its glow and a trail, and launches you can’t see cost nothing.',
     'Zoomed out, the ground is drawn from smaller copies and conveyor items become coloured dots, so the whole factory stays smooth at a glance.',

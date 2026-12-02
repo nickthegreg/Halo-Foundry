@@ -1378,14 +1378,19 @@ function launchSeq(k){if(!canVoyage()||!PATHS[k])return;
 function iridOn(){return late()||voyN()>0}
 function astMix(kind){const m=Object.assign({},AST_KINDS[kind].mix);if(!iridOn())delete m.iridium;return m}
 function astOn(){return isCamp()&&(voyN()>0||countOf('dock')>0||modOn('belt'))}
+// An asteroid is in play while it has at least 0.5% of its ore unclaimed, so a listed one never shows 0%. Barges claim
+// their hold when they set off; a mined-out rock stays in the sky only until the barges already sent there are done.
+function astLive(a){return a.left>=Math.max(1,a.size*.005)}
+function astLiveList(){return (S.ast||[]).filter(astLive)}
+function astById(id){return (S.ast||[]).find(q=>q.id===id)||null}
 const beltK=()=>modOn('belt')?10:1;
 function astName(){const L='ABCDEFGHJKLMNPRSTVXZ';return L[Math.random()*20|0]+L[Math.random()*20|0]+'-'+(10+Math.random()*90|0)}
 function newAst(){const ks=Object.keys(AST_KINDS).filter(k=>k!=='void'||late()||voyN()),kind=ks[Math.random()*ks.length|0],sz=(1+.25*helmLv('survey'))*(1+.3*dku('scan'))*(1+.5*helmLv('richrock'))*(30000+Math.random()*90000);
   return {id:(S.astId=(S.astId||0)+1),n:astName(),dir:Math.random()*4|0,lat:40+Math.random()*304|0,kind,d:1+Math.floor(Math.random()*5),left:Math.round(sz),size:Math.round(sz),exp:S.time+7200*(1+.5*helmLv('linger'))}}
 function astTick(dt){if(!astOn())return;S.ast=S.ast||[];
-  S.ast=S.ast.filter(a=>a.left>0&&a.exp>S.time);
+  S.ast=S.ast.filter(a=>a.exp>S.time&&(astLive(a)||(a.bz||0)>=S.time-1));
   S.astT=(S.astT==null?60:S.astT)-dt*(runeOn('gravwell')?2:1)*(1+.25*helmLv('survey'))*(1+.25*dku('beacon'))*starP('ast');
-  if(S.astT<=0){S.astT=360/beltK();if(S.ast.length<(modOn('belt')?10:5)+dku('beacon')){const a=newAst();S.ast.push(a);if(countOf('dock'))showToast(`Asteroid ${a.n} (${AST_KINDS[a.kind].n}) is passing the moon`)}}
+  if(S.astT<=0){S.astT=360/beltK();if(astLiveList().length<(modOn('belt')?10:5)+dku('beacon')){const a=newAst();S.ast.push(a);if(countOf('dock'))showToast(`Asteroid ${a.n} (${AST_KINDS[a.kind].n}) is passing the moon`)}}
   if((voyN()>0||modOn('belt'))&&S.ms>=1){S.landT=(S.landT==null?240/beltK():S.landT)-dt*(1+.25*helmLv('landfall'))*starP('ast');if(S.landT<=0){S.landT=600/beltK();landfall()}}}
 // a small asteroid lands somewhere open inside the frontier and leaves a rich patch of ore
 function landBlob(L){for(let y=Math.floor(L.y-L.r-1);y<=L.y+L.r+1;y++)for(let x=Math.floor(L.x-L.r-1);x<=L.x+L.r+1;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;
@@ -1426,13 +1431,13 @@ function drawShuttle(g,z,sx,sy,ang,i,burn,full){g.save();g.translate(sx,sy);g.ro
 function drawSpace(g,z){if(!isCamp()||!(S.ast&&S.ast.length)&&!countOf('dock'))return;const T=S.time,gco=g.globalCompositeOperation;g.globalCompositeOperation='source-over';
   for(const a of S.ast||[]){const [wx,wy]=astPos(a),sx=w2sx(wx),sy=w2sy(wy),R=z*astRad(a);
     if(sx<-R*2||sy<-R*2||sx>VW+R*2||sy>VH+R*2)continue;const c=AST_COL[a.kind]||AST_COL.metal;
-    g.save();g.translate(sx,sy);g.rotate(T*.05+a.id);g.globalAlpha=Math.max(0,Math.min(1,(a.exp-T)/120));g.beginPath();
+    const live=astLive(a);g.save();g.translate(sx,sy);g.rotate(T*.05+a.id);g.globalAlpha=Math.max(0,Math.min(1,(a.exp-T)/120))*(live?1:.45);g.beginPath();
     for(let k=0;k<9;k++){const an=k/9*6.283,rr=R*(.78+.22*Math.sin(a.id*3.1+k*1.9));g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr)}g.closePath();g.fillStyle=c[0];g.fill();g.lineWidth=Math.max(1,z*.08);g.strokeStyle=c[1];g.stroke();
     g.fillStyle=c[1];for(let k=0;k<3;k++){const an=a.id+k*2.2;g.beginPath();g.arc(Math.cos(an)*R*.4,Math.sin(an)*R*.35,R*(.12+.06*k),0,7);g.fill()}
     if(astMix(a.kind).iridium){g.fillStyle='#e8ecff';for(let k=0;k<3;k++){const an=a.id*2+k*2.1;g.fillRect(Math.cos(an)*R*.55,Math.sin(an)*R*.5,R*.12,R*.12)}}
     g.restore();g.globalAlpha=1;
     // name, ore left and a bar that empties as it's mined
-    if(z>=12){const fs=Math.max(10,z*.32)|0,ly=sy+R+Math.max(12,z*.45),fr=Math.max(0,a.left/Math.max(1,a.size)),bw=Math.max(44,z*2.4),bh=Math.max(3,z*.12);
+    if(z>=12&&live){const fs=Math.max(10,z*.32)|0,ly=sy+R+Math.max(12,z*.45),fr=Math.max(0,a.left/Math.max(1,a.size)),bw=Math.max(44,z*2.4),bh=Math.max(3,z*.12);
       g.font=`600 ${fs}px system-ui,sans-serif`;g.textAlign='center';g.fillStyle='rgba(232,236,255,.8)';g.fillText(a.n,sx,ly);
       g.font=`500 ${Math.max(9,fs*.85)|0}px system-ui,sans-serif`;g.fillStyle='rgba(232,236,255,.6)';g.fillText(`${fmtN(a.left)} ore left`,sx,ly+fs*1.15);
       const by=ly+fs*1.15+bh+3;g.fillStyle='rgba(255,255,255,.12)';g.fillRect(sx-bw/2,by,bw,bh);g.fillStyle=(AST_COL[a.kind]||AST_COL.metal)[2];g.fillRect(sx-bw/2,by,bw*Math.min(1,fr),bh)}}
@@ -1465,7 +1470,7 @@ function dockIn(x,y){const w=B.dock.w;return x<0?1:x+w>W?3:y<0?2:y+w>H?0:null}
 // a dock under a tap: its tiles over space aren't on the grid, and a near miss still counts
 function dockNear(x,y){for(const b of S.bs.values())if(b.t==='dock'&&x>=b.x-1&&y>=b.y-1&&x<=b.x+b.w&&y<=b.y+b.w)return b;return null}
 // tapping an asteroid out in space shows what's in it and lets you send every dock there
-function astAt(x,y){for(const a of S.ast||[]){const [ax,ay]=astPos(a);if(Math.hypot(x+.5-ax,y+.5-ay)<=astRad(a)+1.2)return a}return null}
+function astAt(x,y){for(const a of astLiveList()){const [ax,ay]=astPos(a);if(Math.hypot(x+.5-ax,y+.5-ay)<=astRad(a)+1.2)return a}return null}
 function showAst(a){const mx=astMix(a.kind),tot=Object.values(mx).reduce((p,q)=>p+q,0),ds=[...S.bs.values()].filter(b=>b.t==='dock'&&!b.bp),on=ds.filter(b=>b.tg===a.id).length;
   openModal(`<div class="card-head"><h3>${a.n}</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>
   <p class="desc">${AST_KINDS[a.kind].n} asteroid, off the ${['north','east','south','west'][astDir(a)]} edge, ${a.d} AU out. Drifts away in ${fmtDur(a.exp-S.time)}.</p>
@@ -1478,8 +1483,8 @@ function dockOver(b){return b.x<0||b.y<0||b.x+b.w>W||b.y+b.w>H}
 function dockDirect(b){const o=edgeTile(b,b.d,1);return !inLim(o[0],o[1])}
 // extra state some buildings keep across saves (kept separate so older saves still load)
 const XS={
-  dock:{save:b=>({deep:b.deep?1:0,tg:b.tg||0,dn:b.dn|0,bar:(b.bar||[]).map(g=>g.t>0?{t:Math.round(g.t),T:Math.round(g.T||0),a:g.a||0,M:g.M||0,d:g.d||0}:{t:0}),fuel:Math.round(b.fuel||0),ob:Object.fromEntries(Object.entries(b.ob||{}).filter(([k,v])=>v>=1).map(([k,v])=>[k,Math.floor(v)]))}),
-    load:(b,v)=>{b.deep=!!v.deep;b.tg=+v.tg||0;b.dn=Math.max(minDn(),Math.min(2,v.dn|0));if(Array.isArray(v.bar))b.bar=v.bar.map(g=>g&&g.t>0?{t:+g.t,T:+g.T||+g.t,a:+g.a||0,M:+g.M||0,d:+g.d||0}:{t:0});b.fuel=Math.max(0,Math.min(200,+v.fuel||0));b.ob={};for(const k in v.ob||{})if(ITEMS[k])b.ob[k]=+v.ob[k]||0}},
+  dock:{save:b=>({deep:b.deep?1:0,tg:b.tg||0,dn:b.dn|0,bar:(b.bar||[]).map(g=>g.t>0?Object.assign({t:Math.ceil(g.t),T:Math.round(g.T||0),a:g.a||0,M:g.M||0,d:g.d||0,w:g.w||0,v:g.v||0},g.k?{n:g.n||0,k:g.k}:{}):{t:0}),fuel:Math.round(b.fuel||0),ob:Object.fromEntries(Object.entries(b.ob||{}).filter(([k,v])=>v>=1).map(([k,v])=>[k,Math.floor(v)]))}),
+    load:(b,v)=>{b.deep=!!v.deep;b.tg=+v.tg||0;b.dn=Math.max(minDn(),Math.min(2,v.dn|0));if(Array.isArray(v.bar))b.bar=v.bar.map(g=>g&&g.t>0?{t:+g.t,T:+g.T||+g.t,a:+g.a||0,M:+g.M||0,d:+g.d||0,w:[1,2,4].includes(+g.w)?+g.w:0,v:+g.v===2?2:0,k:g.k&&AST_KINDS[g.k]?g.k:null,n:g.k&&AST_KINDS[g.k]?Math.max(0,+g.n||0):null}:{t:0});b.fuel=Math.max(0,Math.min(200,+v.fuel||0));b.ob={};for(const k in v.ob||{})if(ITEMS[k])b.ob[k]=+v.ob[k]||0}},
   artillery:{save:b=>({n:b.n||0}),load:(b,v)=>{b.n=Math.max(0,Math.min(100,+v.n||0))}},
   remains:{save:b=>({sd:Math.round(b.sd||0)}),load:(b,v)=>{b.sd=+v.sd||0}}
 };
@@ -1493,16 +1498,22 @@ function astDist(a,b){if(!b)return 60+50*a.d;const [tx,ty]=astPos(a);return Math
 const AST_MINE={metal:10,carbon:6,glass:8,void:14};
 function mineT(a){return AST_MINE[a.kind]||10}
 function bargeK(){return (famN('motion')>=3?1.3:1)*(runeOn('tidal')?(PW.day>.5?.5:2):1)}
-function flyT(a,b){return (8+.45*astDist(a,b))/((1+.2*helmLv('thrust'))*(1+.15*dku('eng'))*bargeK())}
+function bargeSpd(avg){return (1+.2*helmLv('thrust'))*(1+.15*dku('eng'))*(avg?(famN('motion')>=3?1.3:1)*(runeOn('tidal')?1.25:1):bargeK())}
+function flyT(a,b){return (8+.45*astDist(a,b))/bargeSpd()}
 function tripT(a,b){return flyT(a,b)+mineT(a)}
-function dockAst(b){S.ast=S.ast||[];let a=S.ast.find(q=>q.id===b.tg);if(!a&&S.ast.length){a=S.ast.slice().sort((p,q)=>astDist(p,b)-astDist(q,b))[0];b.tg=a.id}return a||null}
+function dockAst(b){const as=astLiveList();let a=as.find(q=>q.id===b.tg);if(!a&&as.length){a=as.sort((p,q)=>astDist(p,b)-astDist(q,b))[0];b.tg=a.id}return a||null}
 function dockHeld(b){let n=0;for(const k in b.ob)n+=b.ob[k];return n}
 function dockTick(b,dt,sat){b.bar=b.bar||[];while(b.bar.length<bargeN())b.bar.push({t:0});
   for(const g of b.bar){
-    if(g.t>0){g.t-=dt*sat;if(g.t<=0){g.t=0;if(g.a===-1){deepHaul(b,g);continue}const a=S.ast&&S.ast.find(q=>q.id===g.a);if(a){const m=astMix(a.kind),tot=Object.values(m).reduce((p,q)=>p+q,0),dm=b.dn|0,w=[1,2,4][dm],per=TIN[dm],n=Math.min(bargeCap(),Math.floor(a.left/per)),load=n*w;a.left-=n*per;
-        for(const k in m){const it=k;b.ob[it]=(b.ob[it]||0)+load*m[k]/tot}S.flags.barge=1}}}
-    else if(b.deep){const fu=bargeFuel(b)*DEEP_FUEL;if(b.fuel>=fu&&dockHeld(b)<bargeCap()*[1,2,4][b.dn|0]*2){b.fuel-=fu;g.t=g.T=deepT(b);g.M=0;g.a=-1;g.d=0}}
-    else{const a=dockAst(b);const fu=bargeFuel(b);if(a&&a.left>=TIN[b.dn|0]&&b.fuel>=fu&&dockHeld(b)<bargeCap()*[1,2,4][b.dn|0]*2){b.fuel-=fu;g.t=g.T=tripT(a,b);g.M=mineT(a);g.a=a.id;g.d=a.d}}}
+    // out on a trip: long-range runs feel speed changes (like Tidal Pull at night) as they happen
+    if(g.t>0){g.t-=dt*sat*(g.v===2?bargeSpd():1);if(g.a>0){const a=astById(g.a);if(a)a.bz=S.time}if(g.t<=0){g.t=0;bargeHome(b,g)}continue}
+    const w=[1,2,4][b.dn|0],room=dockHeld(b)<bargeCap()*w*2;
+    if(b.deep){const fu=bargeFuel(b)*DEEP_FUEL;if(b.fuel>=fu&&room){b.fuel-=fu;g.t=g.T=deepB(b);g.v=2;g.w=w;g.M=0;g.a=-1;g.d=0;g.n=null;g.k=null}}
+    else{const a=dockAst(b),fu=bargeFuel(b),per=TIN[b.dn|0];if(!a||b.fuel<fu||!room)continue;
+      // the barge claims its hold now, so the asteroid's ore drops as barges set off and two never chase the same last scraps
+      const n=Math.min(bargeCap(),Math.floor(a.left/per));if(n<1)continue;
+      b.fuel-=fu;a.left-=n*per;a.bz=S.time;g.n=n;g.k=a.kind;g.w=w;g.v=0;g.t=g.T=tripT(a,b);g.M=mineT(a);g.a=a.id;g.d=a.d;
+      if(!astLive(a))showToast(`Asteroid ${a.n} is mined out`)}}
   // beyond the frontier: lifted straight to the Core, a few items a tick
   if(dockDirect(b)){const w=[1,2,4][b.dn|0];let n=0;for(const base in b.ob){const key=w===1?base:w===2?DENSE_OF[base]:PACK_OF[base],it=key||base,u=key?w:1;
       while(b.ob[base]>=u&&n<12){b.ob[base]-=u;deliver(it,true);stat('p',base);n++}}return}
@@ -1511,24 +1522,36 @@ function dockTick(b,dt,sat){b.bar=b.bar||[];while(b.bar.length<bargeN())b.bar.pu
     const it=key||base,u=key?w:1;if(b.ob[base]<u)continue;if(pushPorts(b,it,[[b.d,0],[b.d,1],[b.d,2]])){b.ob[base]-=u;stat('p',base)}}}
 // Long-range runs: barges fly off past the asteroids for about ten minutes and come home with a big mixed hold.
 // No asteroid needed and no limit, but slower than mining a nearby asteroid. Compressed holds take longer.
+// The trip is measured in base seconds (deepB) and counts down at the barges' speed as it is at each moment.
 const DEEP_T=600,DEEP_HOLD=10,DEEP_FUEL=5;
-function deepT(b){return DEEP_T*TT[b.dn|0]/((1+.2*helmLv('thrust'))*(1+.15*dku('eng'))*bargeK())}
-function deepHaul(b,g){const ks=Object.keys(AST_KINDS).filter(k=>k!=='void'||late()||voyN()),kind=ks[Math.random()*ks.length|0],m=astMix(kind),tot=Object.values(m).reduce((p,q)=>p+q,0),w=[1,2,4][b.dn|0],load=bargeCap()*DEEP_HOLD*w;
+function deepB(b){return DEEP_T*TT[b.dn|0]}
+function deepT(b){return deepB(b)/bargeSpd(true)}
+function deepHaul(b,g){const ks=Object.keys(AST_KINDS).filter(k=>k!=='void'||late()||voyN()),kind=ks[Math.random()*ks.length|0],m=astMix(kind),tot=Object.values(m).reduce((p,q)=>p+q,0),w=g.w||[1,2,4][b.dn|0],load=bargeCap()*DEEP_HOLD*w;
   for(const k in m)b.ob[k]=(b.ob[k]||0)+load*m[k]/tot;S.flags.barge=1;g.a=0}
+// a barge back at its dock: its hold goes into the dock to unload
+function bargeHome(b,g){
+  if(g.a===-1){deepHaul(b,g);return}
+  let k=g.k,load=0;
+  if(k&&g.n!=null)load=g.n*(g.w||1);
+  else{const a=astById(g.a);if(a){k=a.kind;const dm=b.dn|0,per=TIN[dm],n=Math.min(bargeCap(),Math.floor(a.left/per));a.left-=n*per;load=n*[1,2,4][dm]}}// a trip saved before holds were claimed at launch
+  if(load>0&&k&&AST_KINDS[k]){const m=astMix(k),tot=Object.values(m).reduce((p,q)=>p+q,0);for(const it in m)b.ob[it]=(b.ob[it]||0)+load*m[it]/tot;S.flags.barge=1}
+  g.a=0;g.n=null;g.k=null}
+// time until a barge is home, in real seconds at the current speed
+function bargeLeft(g){return g.v===2?g.t/bargeSpd():g.t}
 function dockStatus(b){const fl=(b.bar||[]).filter(g=>g.t>0).length;
-  if(b.deep)return b.fuel<bargeFuel(b)*DEEP_FUEL&&!fl?['warn','Needs carbon for long-range runs']:[fl?'ok':'idle',`${fl} of ${bargeN()} barge${bargeN()>1?'s':''} on long-range runs`];
+  if(b.deep){const nx=Math.min(...(b.bar||[]).filter(g=>g.t>0).map(bargeLeft));return b.fuel<bargeFuel(b)*DEEP_FUEL&&!fl?['warn','Needs carbon for long-range runs']:[fl?'ok':'idle',`${fl} of ${bargeN()} barge${bargeN()>1?'s':''} on long-range runs${fl?' · next home in '+fmtDur(nx):''}`]}
   const a=dockAst(b);
   if(!a)return['warn','No asteroid in range · one passes every few minutes'];if(b.fuel<bargeFuel(b)&&!fl)return['warn','Needs carbon for fuel'];
   return[fl?'ok':'idle',`${fl} of ${bargeN()} barge${bargeN()>1?'s':''} out · ${a.n}`]}
 function dockRow(b){const a=dockAst(b),held=Object.keys(b.ob||{}).filter(k=>b.ob[k]>=1);
-  return `<div class="flow"><span class="lbl">Fuel ${b.fuel|0}/200 carbon (${bargeFuel(b)} a trip) · ${bargeCap().toLocaleString()} ${['ore','dense items','packed items'][b.dn|0]} per hold</span></div>${dockDirect(b)?'<p class="desc">This dock stands beyond the frontier, where conveyors can’t reach, so its hauls are lifted straight to the Core.</p>':''}${(b.bar||[]).map((g,i)=>`<div class="flow"><span class="lbl">Barge ${i+1}: ${g.t>0&&g.T?g.a===-1?'long-range run':['flying out','mining','heading home'][bargePh(g)[0]]+' · back in '+Math.ceil(g.t)+' s':'docked'}</span></div>`).join('')}${held.length?`<div class="flow"><span class="lbl">Unloading</span>${held.map(k=>chip(k,Math.floor(b.ob[k]).toLocaleString())).join('')}</div>`:''}${a?`<p class="desc">Target: <strong>${a.n}</strong>, ${AST_KINDS[a.kind].n.toLowerCase()}, ${Math.round(a.left/a.size*100)}% left, drifts away in ${fmtDur(a.exp-S.time)}.</p>`:''}`}
+  return `<div class="flow"><span class="lbl">Fuel ${b.fuel|0}/200 carbon (${b.deep?bargeFuel(b)*DEEP_FUEL+' a long-range run':bargeFuel(b)+' a trip'}) · ${bargeCap().toLocaleString()} ${['ore','dense items','packed items'][b.dn|0]} per hold</span></div>${dockDirect(b)?'<p class="desc">This dock stands beyond the frontier, where conveyors can’t reach, so its hauls are lifted straight to the Core.</p>':''}${(b.bar||[]).map((g,i)=>`<div class="flow"><span class="lbl">Barge ${i+1}: ${g.t>0&&g.T?(g.a===-1?'long-range run':['flying out','mining','heading home'][bargePh(g)[0]])+' · back in '+fmtDur(bargeLeft(g)):'docked'}</span></div>`).join('')}${held.length?`<div class="flow"><span class="lbl">Unloading</span>${held.map(k=>chip(k,Math.floor(b.ob[k]).toLocaleString())).join('')}</div>`:''}${a?`<p class="desc">Target: <strong>${a.n}</strong>, ${AST_KINDS[a.kind].n.toLowerCase()}, ${Math.round(a.left/a.size*100)}% left, drifts away in ${fmtDur(a.exp-S.time)}.</p>`:''}`}
 // Iridium refits: spend Iridium from storage to improve every dock on this moon (they don't carry to the next one)
 function dockRefits(){const ir=Math.floor(S.inv.iridium||0);
   return `<div class="sec-label">Iridium refits · every dock on this moon</div><p class="desc">You have ${ir.toLocaleString()} Iridium in storage. Refits stay with this moon.</p><div class="ms-list">${Object.keys(DOCK_UP).map(k=>{const u=DOCK_UP[k],L=dku(k),mx=L>=u.max,c=mx?0:u.cost(L);
     return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · ${L}/${u.max}</h4>${mx?'<span class="st">Maxed</span>':''}</div><div class="ms-unl">${u.d}</div>${mx?'':`<div class="actions"><button class="btn${ir>=c?' primary':''}" data-dku="${k}">Refit · ${c.toLocaleString()} Iridium</button></div>`}</div>`}).join('')}</div>`}
-function dockCtrl(b){const as=S.ast||[],m=b.dn|0;
+function dockCtrl(b){const as=astLiveList(),m=b.dn|0;
   return `<div class="sec-label">Asteroids in range · ${as.length}</div>${as.length?`<div class="ms-list">${as.map(a=>{const mx=AST_KINDS[a.kind].mix;return `<div class="ms${a.id===b.tg?' cur':''}"><div class="ms-top"><h4>${a.n} · ${AST_KINDS[a.kind].n}</h4><span class="st">${['N','E','S','W'][astDir(a)]} · ${a.d} AU · ${fmtN(a.left)} · ${Math.round(flyT(a,b))} s flying + ${mineT(a)} s mining</span></div><div class="ms-req">${Object.keys(mx).map(k=>`<span class="req"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${Math.round(mx[k]/Object.values(mx).reduce((p,q)=>p+q,0)*100)}%</span>`).join('')}</div>${a.id===b.tg?'':`<button class="btn" data-ast="${a.id}">Send barges here</button>`}</div>`}).join('')}</div>`:'<p class="desc">None right now. One passes every few minutes and stays for up to two hours.</p>'}
-  <div class="sec-label">Long-range runs</div><p class="desc">Send this dock’s barges far past the asteroids instead: about ${Math.round(deepT(b)/60)} minutes a trip, ${DEEP_FUEL}× the fuel, and they come home with ${DEEP_HOLD}× a normal hold of mixed ore. No asteroid needed and it never runs out, but it’s slower than mining a nearby rock.</p><div class="actions"><button class="btn${b.deep?'':' primary'}" data-deep="${b.deep?0:1}">${b.deep?'Back to asteroids':'Start long-range runs'}</button></div>
+  <div class="sec-label">Long-range runs</div><p class="desc">Send this dock’s barges far past the asteroids instead: about ${Math.round(deepT(b)/60)} minutes of play a trip, ${DEEP_FUEL}× the fuel, and they come home with ${DEEP_HOLD}× a normal hold of mixed ore. No asteroid needed and it never runs out, but it’s slower than mining a nearby rock.</p><div class="actions"><button class="btn${b.deep?'':' primary'}" data-deep="${b.deep?0:1}">${b.deep?'Back to asteroids':'Start long-range runs'}</button></div>
   ${dockRefits()}
   ${ssLv('dense')?`<div class="sec-label">Hold</div><div class="seg"><button data-dn="0" class="${m===0?'on':''}">Loose</button><button data-dn="1" class="${m===1?'on':''}">Dense ×2</button>${ssLv('dense')>=2?`<button data-dn="2" class="${m===2?'on':''}">Packed ×4</button>`:''}</div><p class="desc">Packed holds carry 2× or 4× as much, out as dense or packed items, at the usual compression cost: each item takes ${TIN[1]} or ${TIN[2]} ore from the asteroid, and each trip burns 2× or 4× the carbon. Trips take the same time.</p>`:''}`}
 
@@ -3459,7 +3482,7 @@ elCard.addEventListener('click',e=>{
   else if(b.dataset.bpuse!=null){const x=loadBPS()[+b.dataset.bpuse];if(x)startPaste(x.L)}
   else if(b.dataset.bpdel!=null){if(Date.now()-(b._arm||0)<3000){const a=loadBPS();a.splice(+b.dataset.bpdel,1);storeBPS(a);showBlueprints()}else{b._arm=Date.now();b.textContent='Tap again'}}
   else if(b.hasAttribute('data-next')){musicNext();setTimeout(showMenu,60)}
-  else if(b.dataset.astall){const id=+b.dataset.astall;for(const q of S.bs.values())if(q.t==='dock')q.tg=id;sfx('tick');const a=(S.ast||[]).find(v=>v.id===id);if(a)showAst(a)}
+  else if(b.dataset.astall){const id=+b.dataset.astall;for(const q of S.bs.values())if(q.t==='dock')q.tg=id;sfx('tick');const a=astById(id);if(a&&astLive(a))showAst(a);else closeModal()}
   else if(b.dataset.tab){const [g,k]=b.dataset.tab.split(':');if(TAB_SHOW[g]){TAB[g]=k;sfx('tick');TAB_SHOW[g]()}}
   else if(b.hasAttribute('data-help')){TAB.help='how';showHelp()}
   else if(b.hasAttribute('data-faq')){TAB.help='faq';showHelp()}
@@ -3939,6 +3962,9 @@ function grantOffline(sec){
   let ll=0;if(S.llr>0){ll=Math.floor(S.llr*t*e);if(ll>0){S.lat=(S.lat||0)+ll;any=true}}
   // seeds keep regrowing ore while you're away
   if(SEEDS.length){seedAcc=0;seedTick(t)}
+  // barges already out finish their trips; what they bring home waits in the dock and unloads once you're back
+  let bh=0;if(countOf('dock')){const sp=bargeSpd(true);for(const b of S.bs.values()){if(b.t!=='dock'||b.bp||!b.bar)continue;
+    for(const g of b.bar){if(!(g.t>0))continue;g.t-=t*(g.v===2?sp:1);if(g.t<=0){g.t=0;bargeHome(b,g);bh++}}}if(bh)any=true}
   // Matrioshka: orbital labs and kit launches keep going at 10% of their usual rate
   let orbP=0;if(megaLv('matrioshka')>0&&S.orb&&S.orb.mods){const ot=t*.1,O=S.orb;O.kits=O.kits||{};for(const k in (S.klr||{}))O.kits[k]=(O.kits[k]||0)+Math.floor(S.klr[k]*ot);
     const before=JSON.stringify(O.p)+JSON.stringify(O.done)+JSON.stringify(O.lv);let rem=ot,n=0;while(rem>0&&n<400){const d=Math.min(30,rem);orbTick(d);rem-=d;n++}if(JSON.stringify(O.p)+JSON.stringify(O.done)+JSON.stringify(O.lv)!==before){orbP=Math.round(ot/60);any=true}}
@@ -3947,6 +3973,7 @@ function grantOffline(sec){
   openModal(`<span class="eyebrow">Welcome back</span><h1>Your factory kept going</h1>
   <p>You were away <strong>${fmtAway(sec)}</strong>. It ran at <strong>${Math.round(e*100)}%</strong> while you were gone, without using up ore or fuel.${sec>offCapH()*3600?` Offline time counts up to ${offCapH()} hours; Long haul raises that.`:''}</p>
   <div class="ms-req">${keys.map(k=>`<span class="req done"><img src="${ICON[k]}" alt="${ITEMS[k].n}">+${got[k].toLocaleString()}</span>`).join('')}${ch>=1?`<span class="req done">${BOLT}+${Math.floor(ch).toLocaleString()} MJ</span>`:''}</div>
+  ${bh?`<p>${bh===1?'A barge':bh+' barges'} came home while you were away. The hold${bh===1?'':'s'} unload from your docks now.</p>`:''}
   ${orbP>0?`<p>The Matrioshka Core kept your orbital labs working: about <strong>${orbP.toLocaleString()} minute${orbP===1?'':'s'}</strong> of research.</p>`:''}
   ${ll>0?`<p><strong>${ll.toLocaleString()}</strong> Lattice core${ll===1?' was':'s were'} launched into orbit (${S.lat.toLocaleString()} now).</p>`:''}
   ${pl>0?`<p><strong>${pl.toLocaleString()}</strong> sail petal${pl===1?' was':'s were'} launched into orbit (${S.petals.toLocaleString()} now).${cg>0?` <strong>${cg===1?'A Constellation':cg+' Constellations'}</strong> completed: +${cg} Commander point${cg===1?'':'s'} in Menu → Powers.`:''}</p>`:''}
@@ -4043,7 +4070,7 @@ function showMap(){
     for(const b of S.bs.values())if(b.t==='dock'){g.fillStyle='#7fd7ff';g.fillRect(b.x-lo-1,b.y-lo-1,b.w+2,b.w+2);
       for(const [i,q] of (b.bar||[]).entries())if(q.t>0&&q.T){const p=bargeAt(b,q,i);g.fillStyle='#e8ecff';g.fillRect(p.x-lo-1.5,p.y-lo-1.5,3,3)}}
     g.font='600 11px system-ui,sans-serif';g.textAlign='center';
-    for(const a of S.ast||[]){const [ax,ay]=astPos(a),x=ax-lo,y=ay-lo,c=AST_COL[a.kind]||AST_COL.metal,r=Math.max(3,astRad(a)*2.2);
+    for(const a of astLiveList()){const [ax,ay]=astPos(a),x=ax-lo,y=ay-lo,c=AST_COL[a.kind]||AST_COL.metal,r=Math.max(3,astRad(a)*2.2);
       g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c[0];g.fill();g.lineWidth=1.5;g.strokeStyle=c[2];g.stroke();
       const dd=astDir(a),ty=dd===2?y-r-4:y+r+11;g.fillStyle='rgba(232,236,255,.85)';g.fillText(a.n,Math.max(20,Math.min(n-20,x)),Math.max(10,Math.min(n-3,ty)))}}
   const vw=VW/cam.z,vh=VH/cam.z;g.strokeStyle='#7ff0d0';g.lineWidth=Math.max(1,n/160);g.strokeRect(cam.x-vw/2-lo,cam.y-vh/2-lo,vw,vh);
@@ -4524,7 +4551,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},PARTS,save,serialize,dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},PARTS,save,serialize,grantOffline,astLiveList,renderSheet,dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.
