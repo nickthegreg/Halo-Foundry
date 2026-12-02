@@ -56,7 +56,7 @@ const NIGHT_COST=[{circuit:500,glass:500},{motor:300,lens:300,steel:500},{proces
 const HAUL_COST=[{steel:500,copper:1000},{frame:300,coil:200},{servo:100,composite:200},{photonic:300,film:1000},{lattice:100,aether:200}];
 const UPG={
   belt:{n:'Conveyor speed',d:'Conveyors and Crossings move items 20% faster per level.',cost:L=>tierCost(BELT_COST,6,L),eff:L=>`+${L*20}% now, +${(L+1)*20}% next`},
-  night:{n:'Night shift',max:8,d:'Your factory earns more while you’re away: +10% offline output per level, up to 100%.',cost:L=>NIGHT_COST[Math.min(L,NIGHT_COST.length-1)],eff:L=>`${Math.min(100,20+L*10)}% now${L<8?`, ${20+(L+1)*10}% next`:''}`},
+  night:{n:'Night shift',max:8,d:'Your factory earns more while you’re away: +10% offline output per level, up to 100%. Offline-output Relics and runes add on top, so they can take it past 100%.',cost:L=>NIGHT_COST[Math.min(L,NIGHT_COST.length-1)],eff:L=>`${Math.min(100,20+L*10)}% now${L<8?`, ${20+(L+1)*10}% next`:''}`},
   haul:{n:'Long haul',max:10,d:'Offline time counts longer: +4 hours per level, from 8 hours up to 48.',cost:L=>tierCost(HAUL_COST,4,L),eff:L=>`${8+4*L} h now${L<10?`, ${12+4*L} h next`:''}`},
   vein:{n:'Deep veins',d:'Drills pull more from every tile, so ferrite, cuprite and silica patches last 1.5× longer per level. Carbon isn’t affected.',cost:L=>tierCost(VEIN_COST,7,L),eff:L=>`×${Math.pow(1.5,L).toFixed(2)} now, ×${Math.pow(1.5,L+1).toFixed(2)} next`}
 };
@@ -1688,7 +1688,7 @@ function claimDaily(){
   let h=0,nova=0,rel=0,relR=0;for(let i=cl+1;i<=t;i++){const q=DTIERS[i];h+=q.h||0;nova+=q.nova||0;if(q.relic==='rare'){if(rel>0){rel--;relR++}else if(+d.relicExtra>0){d.relicExtra--;relR++}}else if(q.relic)rel++}
   // offline production for that save, at its own Night shift efficiency and recent delivery rates
   const rs=[...(d.relics||[]),...META.crelics];let off=0;for(const r of rs){const f=RELICS[r]&&RELICS[r].fx;if(f&&f.off)off+=f.off}
-  const e=Math.min(1,.2+.1*((d.up&&d.up.night)||0)+off/100),sec=h*3600,got={};d.inv=d.inv||{};
+  const e=Math.max(.05,Math.min(1,.2+.1*((d.up&&d.up.night)||0))+off/100),sec=h*3600,got={};d.inv=d.inv||{};
   for(const k in (d.dr||{})){const n=Math.floor(d.dr[k]*sec*e);if(n>0&&ITEMS[k]){d.inv[k]=(d.inv[k]||0)+n;got[k]=n}}
   const pl=Math.floor((+d.lr||0)*sec*e),ll=Math.floor((+d.llr||0)*sec*e);if(pl>0)d.petals=(d.petals||0)+pl;if(ll>0)d.lat=(d.lat||0)+ll;
   if(nova){d.inv.nova=(d.inv.nova||0)+nova;got.nova=(got.nova||0)+nova;d.flags=d.flags||{};d.flags.nova=1}
@@ -3853,7 +3853,8 @@ function updateResearch(){
 // ================= offline progress =================
 // While you're away the factory earns a share of what it was delivering to the Core, without using ore or fuel.
 let AWAY=null,LAUNCHED=0,LAUNCHED_L=0,LAUNCHED_K={};
-function offEff(){return Math.min(1,.2+.1*((S.up&&S.up.night)||0)+relStat('off')/100)}
+// Night shift tops out at 100%; offline-output Relics and runes add on top of that, so they can push it past 100%
+function offEff(){return Math.max(.05,Math.min(1,.2+.1*((S.up&&S.up.night)||0))+relStat('off')/100)}
 function offCapH(){return 8+4*((S.up&&S.up.haul)||0)+relStat('haul')+(nupLv('lantern')?4:0)+(S.asc&&S.asc.fore?4:0)}
 function trackRates(d){
   // rolling ~3 minute average of deliveries to the Core and of spare power, per game-second

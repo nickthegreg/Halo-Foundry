@@ -1,6 +1,11 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:101,date:'2026-12-01',title:'Offline past 100%',items:[
+    'Offline output can now go past 100%. Night shift still tops out at 100%, but offline-output Relics and runes (Night Lantern, Relic of Dreams, Long Dream, Drift Compass, Wanderer, Nightwatch) now add on top of it.',
+    'This also applies to the offline hours you win from the Daily moon.',
+    'New FAQ entry: how much your factory makes while you’re away.'
+  ]},
   {n:100,date:'2026-11-30',title:'Rune families',items:[
     'Six new runes that change the rules: Night Owl (machines twice as fast at night, half by day), Momentum (machines speed up the longer they run without stopping), Gravity Well, Tidal Pull, Hoarder and Echo.',
     'Rune families: wear two or three Fire, Earth, Star, Motion or Twin runes for a set bonus, like Deep Drills digging bedrock twice as fast (Earth) or an extra Relic choice (Star).',
