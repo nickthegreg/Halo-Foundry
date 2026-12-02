@@ -1,6 +1,12 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:105,date:'2026-12-02',title:'Voyage fixes: Packed minimum, Helm and Runes',items:[
+    'Taking Low-gravity twice makes everything Packed, as it should. New drills, machines and docks used to start Dense whatever your roads said, and new docks started Loose.',
+    'Road records repaired: saves from before roads stacked could forget an earlier Voyage’s road. Your Voyage history now fills it back in, and a note on load says what changed.',
+    'Mode and Hold pickers only offer the modes your roads allow.',
+    'Powers → Ascension is there from the first minute of a Voyage, so you can spend Starcharts in the Helm, wear runes and visit the shop before your first Ascension.'
+  ]},
   {n:104,date:'2026-12-02',title:'Barges: mined-out rocks and long-range runs',items:[
     'Asteroids at 0% leave the list. Each barge now claims its hold as it sets off, so a rock’s ore drops as barges go out, and once it’s mined out your docks move straight on to the nearest rock left. Before, a dock could sit idle on a nearly empty rock until it drifted away.',
     'Barges already on the way to a mined-out rock still bring their hold home.',

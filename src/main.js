@@ -75,6 +75,11 @@ const UPG={
 };
 function ssLv(k){const v=(S&&S.ss&&S.ss[k])||0;return k==='dense'&&S&&S.voy&&isCamp()&&roadLv('float')?Math.max(v,Math.min(2,roadLv('float'))):v}
 function minDn(){return Math.min(2,roadLv('float'))}
+let ROADFIX=null;
+// hold and machine modes you can pick: never below the Low-gravity minimum, and up to what Compression allows
+// (a road that forces Packed makes it available even without the Starseed upgrade)
+function dnOpts(){const lo=minDn(),hi=Math.max(lo,ssLv('dense'));const o=[];for(let v=lo;v<=hi;v++)o.push(v);return o}
+function dnNote(){const m=minDn();return m?` Your Low-gravity road${roadLv('float')>1?'s keep':' keeps'} everything at ${m===2?'Packed':'Dense'} or above.`:''}
 // Low-gravity Road mastery makes its forced Dense cheaper; everywhere else Dense costs 5 inputs in 1.5× the time
 function applyGrav(){const f=roadLv('float'),L=f?hl('mastery'):0;TIN[1]=5-[0,0,0,1,1,1][L];TT[1]=1.5-.05*L;const L2=f>=2?L:0;TIN[2]=20-[0,2,3,5,6,8][L2];TT[2]=2.25-.15*L2}
 function nupLv(k){return (S&&S.nup&&S.nup[k])||0}
@@ -248,7 +253,7 @@ function place(t,x,y,d,free,oreForce){
   if(!free&&chal()&&chal().cap&&t!=='belt'&&t!=='junction'&&bCount()>=chal().cap)return 'cap';
   let ore=null,rm=false;if(B[t].r){ore=oreForce||drillType(x,y,drillR(t),w);if(!oreForce&&(!ore||(ORE_P[ore].deep&&t!=='deepdrill'))&&nearRemains(x,y,w)){rm=true;ore='ferrite'}if(!ore)return 'ore';if(!rm&&!oreForce&&ORE_P[ore].deep&&t!=='deepdrill')return 'deep'}
   let fr=false;if(!free&&B[t].cost){if(S.free&&S.free[t]>0){S.free[t]--;fr=true}else{const c=costOf(t);if(!canAfford(c))return 'cost';pay(c,-1)}}
-  const b=Object.assign({id:S.nid++,t,x,y,d:d|0,w},init(t));if(fr)b.fr=1;if(minDn()&&DM.includes(t))b.dn=1;
+  const b=Object.assign({id:S.nid++,t,x,y,d:d|0,w},init(t));if(fr)b.fr=1;if(minDn()&&(DM.includes(t)||t==='dock'))b.dn=minDn();
   if(ore)b.ore=ore;if(rm)b.rm=1;
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){const xx=x+i,yy=y+j;if(xx>=0&&yy>=0&&xx<W&&yy<H)S.grid[yy*W+xx]=b.id}
   S.bs.set(b.id,b);cntMove(t,1);
@@ -1163,9 +1168,9 @@ function seedTierMul(){return 1+.05*((S.gt||0)+(S.ft||0))}
 function hoardK(){if(!runeOn('hoarder'))return 1;let t=0;for(const k in S.inv)t+=S.inv[k]||0;return 1+Math.min(.5,t/1e6*.01)}
 function ascSeeds(){return Math.floor(hoardK()*echoMul()*(1+.5*voyN())*(1+.15*helmLv('oldlight'))*starP('seeds')*Math.sqrt((S.inv.aether||0)+3*(S.inv.husk||0))*seedTierMul()*rp('seeds')*modSeedMul()*ringSeedMul()*(1+.05*orbLv('bloom'))*bm('seeds',.95)*objMul()*(1+(S.mkSeed||0)/100)*(S.stormWon?1.25:1)*(1+galPerk('seeds'))*(1+.04*swarmN())*(1+.15*slLv('bloom'))*(1+.03*nupLv('prism')))}
 function ascMenu(){
-  const A=S.asc||{n:0,seeds:0};if(!canAscend()&&!A.n&&!lifeSeeds())return '';
+  const A=S.asc||{n:0,seeds:0};if(!canAscend()&&!A.n&&!lifeSeeds()&&!voyN())return '';
   return `<div class="sec-label">Ascension${A.n?' · '+A.n+' so far':''}</div>
-  <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px"><strong>${(A.seeds||0).toLocaleString()} Starseeds</strong> to spend${S.relicPick?' · <strong>a Relic to choose</strong>':''}${canAscend()?' · ready to Ascend':''}</p><button class="btn${canAscend()||S.relicPick?' primary':''}" style="flex:none;padding:0 16px" data-ascopen>Open</button></div>`;
+  <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px"><strong>${(A.seeds||0).toLocaleString()} Starseeds</strong>${voyN()?` and <strong>${((S.voy&&S.voy.charts)||0).toLocaleString()} Starchart${((S.voy&&S.voy.charts)||0)===1?'':'s'}</strong>`:''} to spend${S.relicPick?' · <strong>a Relic to choose</strong>':''}${canAscend()?' · ready to Ascend':''}</p><button class="btn${canAscend()||S.relicPick?' primary':''}" style="flex:none;padding:0 16px" data-ascopen>Open</button></div>`;
 }
 function crownMenu(){
   if(!(S.lat||0)&&!crownPts()&&!Object.keys(S.crown||{}).length)return '';
@@ -1282,7 +1287,11 @@ function curStar(){const v=S&&S.voy;if(!v)return null;return PATHS[v.path]||STAR
 function starP(k){if(!isCamp())return 1;const rd=voyRoads();let m=1,any=false;for(const r in rd)if(PATHS[r]&&PATHS[r][k]!=null){m*=Math.pow(PATHS[r][k],rd[r]);any=true}if(any)return m;const st=curStar();return st&&st[k]!=null?st[k]:1}
 function voyPath(){return isCamp()&&S.voy&&PATHS[S.voy.path]?S.voy.path:null}
 // Roads stack: every road you've taken stays with you, and taking one again doubles it up (older saves: just the current road)
-function voyRoads(){const v=S&&S.voy;if(!v)return {};if(v.roads)return v.roads;return PATHS[v.path]?{[v.path]:1}:{}}
+function voyRoads(){const v=S&&S.voy;if(!v)return {};if(v.roads)return v.roads;return roadsOnRecord(v)}
+// Every road in the Voyage history plus the one you're on. Saves from before roads stacked only kept the current
+// road, so on load this fills in any the record dropped (it never lowers a count).
+function roadsOnRecord(v){const r={};for(const q of v.hist||[]){const k=q&&(q.path||q.star);if(PATHS[k])r[k]=(r[k]||0)+1}if(PATHS[v.path])r[v.path]=(r[v.path]||0)+1;return r}
+function fixRoads(v){if(!v)return null;const h=roadsOnRecord(v),r=Object.assign({},v.roads||{});let ch=null;for(const k in h)if((r[k]||0)<h[k]){r[k]=h[k];(ch=ch||[]).push(k)}v.roads=r;return ch}
 function roadLv(k){return isCamp()?(voyRoads()[k]||0):0}
 // Starship unlocks once you've closed a Halo Ring and a Dyson shell, on any moon
 function voyReady(){return (S.ringWins||0)>=1&&((S.starlight||0)>0||Object.values(S.sl||{}).some(v=>v>0))}
@@ -1553,7 +1562,7 @@ function dockCtrl(b){const as=astLiveList(),m=b.dn|0;
   return `<div class="sec-label">Asteroids in range · ${as.length}</div>${as.length?`<div class="ms-list">${as.map(a=>{const mx=AST_KINDS[a.kind].mix;return `<div class="ms${a.id===b.tg?' cur':''}"><div class="ms-top"><h4>${a.n} · ${AST_KINDS[a.kind].n}</h4><span class="st">${['N','E','S','W'][astDir(a)]} · ${a.d} AU · ${fmtN(a.left)} · ${Math.round(flyT(a,b))} s flying + ${mineT(a)} s mining</span></div><div class="ms-req">${Object.keys(mx).map(k=>`<span class="req"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${Math.round(mx[k]/Object.values(mx).reduce((p,q)=>p+q,0)*100)}%</span>`).join('')}</div>${a.id===b.tg?'':`<button class="btn" data-ast="${a.id}">Send barges here</button>`}</div>`}).join('')}</div>`:'<p class="desc">None right now. One passes every few minutes and stays for up to two hours.</p>'}
   <div class="sec-label">Long-range runs</div><p class="desc">Send this dock’s barges far past the asteroids instead: about ${Math.round(deepT(b)/60)} minutes of play a trip, ${DEEP_FUEL}× the fuel, and they come home with ${DEEP_HOLD}× a normal hold of mixed ore. No asteroid needed and it never runs out, but it’s slower than mining a nearby rock.</p><div class="actions"><button class="btn${b.deep?'':' primary'}" data-deep="${b.deep?0:1}">${b.deep?'Back to asteroids':'Start long-range runs'}</button></div>
   ${dockRefits()}
-  ${ssLv('dense')?`<div class="sec-label">Hold</div><div class="seg"><button data-dn="0" class="${m===0?'on':''}">Loose</button><button data-dn="1" class="${m===1?'on':''}">Dense ×2</button>${ssLv('dense')>=2?`<button data-dn="2" class="${m===2?'on':''}">Packed ×4</button>`:''}</div><p class="desc">Packed holds carry 2× or 4× as much, out as dense or packed items, at the usual compression cost: each item takes ${TIN[1]} or ${TIN[2]} ore from the asteroid, and each trip burns 2× or 4× the carbon. Trips take the same time.</p>`:''}`}
+  ${ssLv('dense')||minDn()?`<div class="sec-label">Hold</div><div class="seg">${dnOpts().map(v=>`<button data-dn="${v}" class="${m===v?'on':''}">${['Loose','Dense ×2','Packed ×4'][v]}</button>`).join('')}</div><p class="desc">Packed holds carry 2× or 4× as much, out as dense or packed items, at the usual compression cost: each item takes ${TIN[1]} or ${TIN[2]} ore from the asteroid, and each trip burns 2× or 4× the carbon. Trips to an asteroid take the same time; long-range runs take longer.${dnNote()}</p>`:''}`}
 
 // ================= galaxy map =================
 // Moons in rings around home. You travel to any unvisited moon next to one you've been to; you can see traits
@@ -3222,8 +3231,8 @@ function renderSheet(){
     <div class="sec-label">This terminal</div><div class="seg"><button data-role="0" class="${b.role?'':'on'}">Send</button><button data-role="1" class="${b.role?'on':''}">Receive</button></div>`+
     (b.role?`<div class="sec-label">Accepts</div><p class="desc">Shuttles only bring this terminal the items picked here, dense or not. Pick nothing to take anything.</p><div class="grid items"><button class="opt${!b.flt.length?' on':''}" data-tflt="" aria-label="Anything">All</button>${ITEM_ORDER.filter(k=>!BASE_OF[k]&&(S.seen[k]||b.flt.includes(k))).map(k=>`<button class="opt${b.flt.includes(k)?' on':''}" data-tflt="${k}" aria-label="${ITEMS[k].n}"><img src="${ICON[k]}" alt=""></button>`).join('')}</div>`
     :`<div class="sec-label">Send to</div><div class="seg" style="flex-wrap:wrap"><button data-tdest="" class="${b.dest==null?'on':''}">Auto</button>${recv.map(q=>`<button data-tdest="${q.lab}" class="${b.dest===q.lab?'on':''}">${TLAB[q.lab]}</button>`).join('')}</div><p class="desc">Auto sends each load to the nearest receiver that accepts it. Pick a letter to always go there.</p>`);}
-  if(DM.includes(b.t)&&ssLv('dense')){const dr=b.t==='drill'||b.t==='deepdrill',m=b.dn|0;
-    ctrl=`<div class="sec-label">Mode</div><div class="seg">${minDn()?'':`<button data-dn="0" class="${m===0?'on':''}">Normal</button>`}<button data-dn="1" class="${m===1?'on':''}">Dense ×2</button>${ssLv('dense')>=2?`<button data-dn="2" class="${m===2?'on':''}">Packed ×4</button>`:''}</div><p class="desc">${m?(dr?`Each dig uses ${digOre(b)} ore and makes 1 ${m===2?'packed':'dense'} ore worth ${m===2?4:2}, at full speed.`:`Uses ${TIN[m]}× the inputs per batch (plain, dense or packed all count by worth) and makes ${m===2?'packed':'dense'} output worth ${m===2?4:2}, ${TT[m]}× slower.`):'Takes plain, dense and packed items alike: dense counts as 2, packed as 4.'}</p>`+ctrl}
+  if(DM.includes(b.t)&&(ssLv('dense')||minDn())){const dr=b.t==='drill'||b.t==='deepdrill',m=b.dn|0;
+    ctrl=`<div class="sec-label">Mode</div><div class="seg">${dnOpts().map(v=>`<button data-dn="${v}" class="${m===v?'on':''}">${['Normal','Dense ×2','Packed ×4'][v]}</button>`).join('')}</div><p class="desc">${m?(dr?`Each dig uses ${digOre(b)} ore and makes 1 ${m===2?'packed':'dense'} ore worth ${m===2?4:2}, at full speed.`:`Uses ${TIN[m]}× the inputs per batch (plain, dense or packed all count by worth) and makes ${m===2?'packed':'dense'} output worth ${m===2?4:2}, ${TT[m]}× slower.`):'Takes plain, dense and packed items alike: dense counts as 2, packed as 4.'}${dnNote()}</p>`+ctrl}
   if(b.t==='compressor')ctrl=`<div class="sec-label">Mode</div><div class="seg" style="flex-wrap:wrap"><button data-cmode="0" class="${b.mode===0?'on':''}">Dense: 5 → 1</button>${ssLv('dense')>=2?`<button data-cmode="1" class="${b.mode===1?'on':''}">Packed: 20 → 1</button>`:''}<button data-cmode="2" class="${b.mode===2?'on':''}">Unpack</button></div><p class="desc">${['Packs 5 worth of an item into 1 dense item (worth 2).','Packs 20 worth of an item, plain or dense, into 1 packed item (worth 4).','Unpacks a dense item into 2, or a packed item into 4.'][b.mode]}</p>`+ctrl;
   const acts=b.t==='core'?'':`<div class="actions">${d.dir?`<button class="btn" data-act="rot">${SVG.rot}Rotate</button>`:''}<button class="btn danger" data-act="del">${SVG.trash}Remove</button></div>`;
   elSheet.innerHTML=`<div class="sh-head"><img src="${ICON_B[b.t]}" alt=""><div class="sh-title"><h2>${d.n}</h2><span class="pill" id="shStatus"></span></div><button class="x" data-act="close" aria-label="Close">${SVG.x}</button></div>
@@ -4147,7 +4156,7 @@ function openSelSheet(keep){
   elSheet.innerHTML=`<div class="sh-head"><div class="sh-title"><h2>Selection</h2><span class="pill ok">${bs.length} building${bs.length===1?'':'s'}</span></div><button class="x" data-sx="close" aria-label="Close">${SVG.x}</button></div>
   <div class="sh-body"><div class="flow">${Object.keys(cnt).map(t=>`<span class="chip"><img src="${ICON_B[t]}" alt="${B[t].n}">${cnt[t]}</span>`).join('')}</div>
   <div class="actions"><button class="btn primary" data-sx="copy">Copy</button><button class="btn" data-sx="save">Save blueprint</button></div>
-  ${dm.length&&ssLv('dense')?`<div class="sec-label">Mode for ${dm.length} drill${dm.length>1?'s':''} and machine${dm.length>1?'s':''}</div><div class="seg">${[...(minDn()?[]:[['0','Normal']]),['1','Dense ×2'],...(ssLv('dense')>=2?[['2','Packed ×4']]:[])].map(([v,l])=>`<button data-sdn="${v}" class="${dm.every(q=>(q.dn|0)===+v)?'on':''}">${l}</button>`).join('')}</div>`:''}
+  ${dm.length&&(ssLv('dense')||minDn())&&dnOpts().length>1?`<div class="sec-label">Mode for ${dm.length} drill${dm.length>1?'s':''} and machine${dm.length>1?'s':''}</div><div class="seg">${dnOpts().map(v=>[String(v),['Normal','Dense ×2','Packed ×4'][v]]).map(([v,l])=>`<button data-sdn="${v}" class="${dm.every(q=>(q.dn|0)===+v)?'on':''}">${l}</button>`).join('')}</div>`:''}
   ${grp('fab',fr,'Recipe')}${grp('fab2',fr,'Recipe')}${grp('assembler',ar,'Recipe')}${grp('batcher',S.rec,'Ratio')}
   ${so.length?`<div class="sec-label">Chosen item for ${so.length} Sorter${so.length>1?'s':''}</div><div class="grid items"><button class="opt${so.every(q=>!q.filter)?' on':''}" data-sflt="" aria-label="Everything">All</button>${ITEM_ORDER.filter(k=>!BASE_OF[k]&&S.seen[k]).map(k=>`<button class="opt${so.every(q=>q.filter===k)?' on':''}" data-sflt="${k}" aria-label="${ITEMS[k].n}"><img src="${ICON[k]}" alt=""></button>`).join('')}</div>`:''}
   ${tn.length?`<div class="actions"><button class="btn" data-sx="rot">Turn all a quarter turn</button></div>`:''}
@@ -4304,7 +4313,7 @@ function load(){try{const s=localStorage.getItem(CUR);return s?JSON.parse(s):nul
 function start(data,forceNew){
   let d=forceNew?null:(data&&data.v?data:load());
   const seed=d?d.seed:(Math.random()*1e9|0);
-  S=fresh(seed);if(d){if(d.asc&&typeof d.asc==='object')S.asc=d.asc;S.mode=d.mode||'campaign';S.mod=d.mod&&MODS[d.mod]?d.mod:null;S.mods=Array.isArray(d.mods)?d.mods.filter(k=>MODS[k]):[];S.moon=d.moon&&typeof d.moon==='object'?d.moon:null;S.ch=d.ch&&CHALLENGES[d.ch]?d.ch:null;S.daily=d.daily||null;S.voy=d.voy&&typeof d.voy==='object'?d.voy:null;S.landed=Array.isArray(d.landed)?d.landed.filter(q=>q&&ORE_KEYS[q.k]):[]}applyGrav();genWorld(seed);
+  S=fresh(seed);if(d){if(d.asc&&typeof d.asc==='object')S.asc=d.asc;S.mode=d.mode||'campaign';S.mod=d.mod&&MODS[d.mod]?d.mod:null;S.mods=Array.isArray(d.mods)?d.mods.filter(k=>MODS[k]):[];S.moon=d.moon&&typeof d.moon==='object'?d.moon:null;S.ch=d.ch&&CHALLENGES[d.ch]?d.ch:null;S.daily=d.daily||null;S.voy=d.voy&&typeof d.voy==='object'?d.voy:null;ROADFIX=fixRoads(S.voy);S.landed=Array.isArray(d.landed)?d.landed.filter(q=>q&&ORE_KEYS[q.k]):[]}applyGrav();genWorld(seed);
   place('core',191,191,0,true);
   if(d){
     Object.assign(S,{inv:d.inv||{},ms:d.ms||0,prog:d.prog||{},petals:d.petals||0,gt:d.gt||0,gavg:d.gavg||0,up:d.up||{belt:0,vein:0},time:d.time||0,flags:d.flags||{del:0},unl:d.unl||S.unl,rec:d.rec||[],seen:d.seen||{},newT:d.newT||[]});
@@ -4324,7 +4333,7 @@ function start(data,forceNew){
       if(X.st&&typeof X.st==='object')for(const k in X.st)if(ITEMS[k]&&X.st[k]>0)b.st[k]=Math.min(batCap(),X.st[k]|0);
       if(Array.isArray(X.q))b.q=[0,1].map(i=>Array.isArray(X.q[i])?X.q[i].filter(k=>ITEMS[k]):[])}if(a[0]==='splitter'&&typeof a[4]==='number'&&a[4]>=0&&a[5]!==1)b.pri=a[4];if(B[a[0]].burn&&a[4]&&typeof a[4]==='object'&&a[5]!==1){const F=a[4],mx=a[0]==='combustor'?8:a[0]==='turbine'?20:a[0]==='fusion'?6:4;if(a[0]==='fusion')b.ign=Math.max(0,Math.min(1,+F.i||0));b.fuel=Math.max(0,Math.min(mx,F.f|0));b.energy=Math.max(0,+F.e||0);if(a[0]==='combustor')b.ember=Math.max(0,Math.min(5,F.m|0));if(a[0]==='reactor')b.husk=Math.max(0,Math.min(4,F.h|0))}if(a[5]!==1&&a[4]&&typeof a[4]==='object'){const X=a[4];if(a[0]==='stock'){if(ITEMS[X.it]){b.it=X.it;b.n=Math.max(0,Math.min(STOCK_CAP,X.n|0));if(!b.n)b.it=null}}else if(a[0]==='separator'){b.n=Math.max(0,Math.min(1200,X.n|0));if(X.oq&&typeof X.oq==='object')for(const k in X.oq)if(ITEMS[k]&&X.oq[k]>0)b.oq[k]=X.oq[k]|0;b.nx=ITEMS[X.nx]&&b.oq[X.nx]?X.nx:null}else if(a[0]==='spaceport'){b.m=MISSIONS[X.m]?X.m:null;if(X.h&&typeof X.h==='object')for(const k in X.h)if(ITEMS[k]&&X.h[k]>0)b.h[k]=X.h[k]|0;b.st=X.st?1:0;b.p=Math.max(0,Math.min(1,+X.p||0));b.go=!!X.go}else if(a[0]==='railterm'){b.role=X.r?1:0;if(Array.isArray(X.q))b.q=X.q.filter(k=>ITEMS[k]).slice(0,2000);if(typeof X.l==='number')b.lab=X.l;if(typeof X.dt==='number')b.dest=X.dt;if(Array.isArray(X.f))b.flt=X.f.filter(k=>ITEMS[k])}}if(a[5]===1)b.bp=true}}
     if(Array.isArray(d.xs))for(const [t,x,y,v] of d.xs){const q=[...S.bs.values()].find(b=>b.t===t&&b.x===x+OFF&&b.y===y+OFF);if(q&&XS[t]&&v&&typeof v==='object')XS[t].load(q,v)}
-    if(Array.isArray(d.dn))for(const [x,y,v] of d.dn){const q=at(x+OFF,y+OFF)||dockNear(x+OFF+1,y+OFF+1);if(!q)continue;if(q.t==='compressor')q.mode=Math.max(0,Math.min(2,v|0));else if(DM.includes(q.t))q.dn=Math.max(1,Math.min(2,v|0))}
+    if(Array.isArray(d.dn))for(const [x,y,v] of d.dn){const q=at(x+OFF,y+OFF)||dockNear(x+OFF+1,y+OFF+1);if(!q)continue;if(q.t==='compressor')q.mode=Math.max(0,Math.min(2,v|0));else if(DM.includes(q.t))q.dn=Math.max(1,minDn(),Math.min(2,v|0))}
     // The Compressor building was retired: remove any that were built, refunding their cost and contents
     for(const q of [...S.bs.values()])if(q.t==='compressor'){for(const t of contents(q))addInv(t);pay(costOf('compressor'),1);S.bs.delete(q.id);for(let j=0;j<(q.w||1);j++)for(let i=0;i<(q.w||1);i++)S.grid[(q.y+j)*W+q.x+i]=0}
     S.unl=S.unl.filter(t=>t!=='compressor');
@@ -4574,6 +4583,8 @@ function boot(data){
   if(isNew&&!seenIntro){showWelcome();try{localStorage.setItem(SAVE_KEY+'-intro','1')}catch(_){}}
   else showTitle();
   if(S.relicPick)whenIdle(()=>{if(S.relicPick)showRelicPick()});
+  // a save whose road record had dropped an earlier Voyage: say what was added back
+  if(ROADFIX&&ROADFIX.length){const ks=ROADFIX.slice();ROADFIX=null;save();whenIdle(()=>openModal(`<span class="eyebrow">Voyage roads</span><h1>Road record repaired</h1><p>Your save had lost track of an earlier Voyage, so some roads were counted too few times. From your Voyage history you now carry: <strong>${Object.keys(voyRoads()).filter(k=>PATHS[k]&&roadLv(k)).map(k=>PATHS[k].n+(roadLv(k)>1?' ×'+roadLv(k):'')).join(', ')}</strong>.</p>${ks.includes('float')&&minDn()>=2?'<p>Low-gravity twice makes <strong>Packed</strong> the minimum: every drill, machine and dock now runs Packed.</p>':''}<p>Rewards for a road taken more than once double each time, so those count too.</p><button class="btn primary" data-close>Got it</button>`))}
   if(S.chOffer)whenIdle(showChReward);
   const sn=seenN();
   if(isNew||sn>=LATEST)markSeen();
