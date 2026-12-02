@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:102,date:'2026-12-01',title:'Drills on the remains',items:[
+    'Drills and Deep Drills can now be placed touching the Tarrasque remains even where there’s no ore. They mine the corpse for Starseeds and Nova shards and don’t need an output conveyor.'
+  ]},
   {n:101,date:'2026-12-01',title:'Offline past 100%',items:[
     'Offline output can now go past 100%. Night shift still tops out at 100%, but offline-output Relics and runes (Night Lantern, Relic of Dreams, Long Dream, Drift Compass, Wanderer, Nightwatch) now add on top of it.',
     'This also applies to the offline hours you win from the Daily moon.',
