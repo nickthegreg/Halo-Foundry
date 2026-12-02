@@ -1,6 +1,13 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:106,date:'2026-12-02',title:'Runes after a Voyage, Starseed counting, Helm changes',items:[
+    'Runes: the 5 minutes to set your runes now start when you first see the rune picker on a moon, not when the moon begins. After a Voyage the picker used to open behind the Voyage card and lock before you could reach it. If that happened on the moon you’re on now, you can still choose: Powers → Ascension → Runes.',
+    'Starseeds mined from the Tarrasque remains now count toward your lifetime Starseeds (and so toward Starcharts), and come in whole numbers.',
+    'The Voyage panel shows where your Starcharts come from: Starseeds earned so far plus what you’d get by Ascending from this moon.',
+    'Finer Relics no longer guarantees Rare or better: Rare, Epic and Legendary Relics now turn up twice as often.',
+    'Ancestral shop has left the Helm. If you bought it, its 60 Starcharts are refunded.'
+  ]},
   {n:105,date:'2026-12-02',title:'Voyage fixes: Packed minimum, Helm and Runes',items:[
     'Taking Low-gravity twice makes everything Packed, as it should. New drills, machines and docks used to start Dense whatever your roads said, and new docks started Loose.',
     'Road records repaired: saves from before roads stacked could forget an earlier Voyage’s road. Your Voyage history now fills it back in, and a note on load says what changed.',

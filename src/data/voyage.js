@@ -32,7 +32,7 @@ export const HELM={
   oldlight:{br:'Ascending',n:'Old light',max:10,cost:L=>5+3*L,d:'+15% Starseeds when you Ascend, per level.'},
   wider:{br:'Ascending',n:'Wider choice',max:2,cost:L=>[12,30][L],d:'One more Relic to choose from every time you pick a Relic, per level.'},
   glyph:{br:'Ascending',n:'Rune slots',max:2,cost:L=>[20,50][L],d:'One more rune slot per level.'},
-  finer:{br:'Ascending',n:'Finer Relics',max:1,cost:()=>40,d:'Every Relic you’re offered is Rare or better.'},
+  finer:{br:'Ascending',n:'Finer Relics',max:1,cost:()=>40,d:'Rare, Epic and Legendary Relics turn up twice as often in every Relic choice.'},
   absolve:{br:'Ascending',n:'Absolution',max:3,cost:L=>15+15*L,d:'Your oldest bane stops counting, per level.'},
   // Starting out
   crate:{br:'Starting out',n:'Settler crate',max:1,cost:()=>6,d:'Every moon starts with 4 Drills, 4 Smelters and 2 Fabricators you can place for free.'},
@@ -49,7 +49,6 @@ export const HELM={
   // Carried into the next Voyage
   novamem:{br:'Next Voyage',n:'Nova memory',max:4,cost:L=>10+10*L,d:'Keep 25% of your other Nova workshop levels per level when you Voyage. Deep Drill upgrades always carry over in full.'},
   command:{br:'Next Voyage',n:'Old command',max:1,cost:()=>30,d:'Keep your Commander levels when you Voyage.'},
-  ancestry:{br:'Next Voyage',n:'Ancestral shop',max:1,cost:()=>60,d:'Keep everything you bought in the Starseed shop when you Voyage.'}
 };
 // Iridium refits for Barge Docks: bought with Iridium from storage, for every dock on the moon you're on
 export const DOCK_UP={

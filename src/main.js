@@ -75,7 +75,7 @@ const UPG={
 };
 function ssLv(k){const v=(S&&S.ss&&S.ss[k])||0;return k==='dense'&&S&&S.voy&&isCamp()&&roadLv('float')?Math.max(v,Math.min(2,roadLv('float'))):v}
 function minDn(){return Math.min(2,roadLv('float'))}
-let ROADFIX=null;
+let ROADFIX=null,HELMREF=0;
 // hold and machine modes you can pick: never below the Low-gravity minimum, and up to what Compression allows
 // (a road that forces Packed makes it available even without the Starseed upgrade)
 function dnOpts(){const lo=minDn(),hi=Math.max(lo,ssLv('dense'));const o=[];for(let v=lo;v<=hi;v++)o.push(v);return o}
@@ -125,20 +125,23 @@ function runeGrant(minR){const ord='crel',lo=ord.indexOf(minR||'c'),pool=Object.
   for(const id of pool){x-=RARITY[RUNES[id].r].w;if(x<=0){pick=id;break}}const R0=runeData();R0.own[pick]=(R0.own[pick]||0)+1;saveMeta();return pick}
 function runeLine(id,full){const f=getR(id).fx;const parts=Object.keys(f).map(k=>{const v=full?runeFx(id,k):f[k],a=Math.abs(Math.round(v*10)/10);return `<span style="color:${v>0?'#72e3b2':'#ff9a9a'}">${v>0?'+':'−'}${a}${k==='haul'?' h':'%'} ${RUNE_LBL[k]||k}</span>`});return parts.join(' · ')}
 function runeName(id){const R0=getR(id);return `<span style="color:${RARITY[R0.r].col}">${R0.n}</span>`}
-// your loadout is picked at the start of each moon: you have 5 minutes (or until you lock it in) to change it
-function runeLocked(){const R0=runeData();return R0.moon===S.seed&&(R0.locked||(S.time||0)>=(R0.lockAt||0))}
-function runeTab(){const R0=runeData(),n=runeSlots(),eq=runeEq(),lk=runeLocked(),own=Object.keys(R0.own).filter(id=>getR(id)&&R0.own[id]>0).sort((a,b)=>'lerc'.indexOf(getR(a).r)-'lerc'.indexOf(getR(b).r)||getR(a).n.localeCompare(getR(b).n));
+// Your loadout is picked at the start of each moon: from the moment you first see the picker there, you have
+// 5 minutes (or until you lock it in) to change it. Until you've seen it, nothing is locked.
+function runeLocked(){const R0=runeData();return R0.moon===S.seed&&R0.seen===S.seed&&(R0.locked||(S.time||0)>=(R0.lockAt||0))}
+function runeSeen(){const R0=runeData();if(!isCamp()||voyN()<1||R0.seen===S.seed)return;R0.moon=S.seed;R0.seen=S.seed;R0.locked=0;R0.lockAt=(S.time||0)+300;saveMeta()}
+function runeTab(){runeSeen();const R0=runeData(),n=runeSlots(),eq=runeEq(),lk=runeLocked(),own=Object.keys(R0.own).filter(id=>getR(id)&&R0.own[id]>0).sort((a,b)=>'lerc'.indexOf(getR(a).r)-'lerc'.indexOf(getR(b).r)||getR(a).n.localeCompare(getR(b).n));
   const card=id=>{const on=eq.includes(id),c=R0.own[id],X=getR(id);return `<div class="ms${on?' cur':''}"><div class="ms-top"><h4>${runeName(id)}${c>1&&!X.gild?` · rank ${runeRank(id)}`:''}</h4><span class="st">${X.fam?`<span style="color:${RUNE_FAM[X.fam].col}">${RUNE_FAM[X.fam].n}</span> · `:''}${RARITY[X.r].n}${c>1?' ×'+c:''}</span></div><div class="ms-unl">${runeLine(id,true)}${X.sp?(Object.keys(X.fx).length?' · ':'')+X.d:''}<br><i>${X.sp?'':X.d}</i></div>
     <div class="actions">${lk?'':`<button class="btn${on?'':' primary'}" data-rune="${id}"${!on&&eq.length>=n?' disabled':''}>${on?'Take off':'Wear'}</button>`}${!X.gild&&c>=3?`<button class="btn" data-rfuse="${id}">Fuse 3 into Gilded ${X.n}</button>`:''}</div></div>`};
   const fams=Object.keys(RUNE_FAM).map(f=>{const k=famN(f),F=RUNE_FAM[f];return k>=2?`<span style="color:${F.col}">${F.n} ${k}: ${F.d2}${k>=3&&F.d3?' · '+F.d3:''}</span>`:''}).filter(Boolean).join('<br>');
   const left=Math.max(0,Math.ceil(((R0.lockAt||0)-(S.time||0))/60));
   return `<p class="guide">Wear up to <strong>${n}</strong> runes. Two or three from one family add a set bonus; extra copies strengthen a rune, and three fuse into a Gilded one.</p>
-  ${lk?'<p class="guide"><strong>Set for this moon.</strong> You can change your runes again after you Ascend.</p>':`<p class="guide"><strong>Choose your runes for this moon.</strong> They lock in ${left} minute${left===1?'':'s'} into the moon, or when you press Lock in.</p><div class="actions"><button class="btn primary" data-rlock>Lock in</button></div>`}
+  ${lk?'<p class="guide"><strong>Set for this moon.</strong> You can change your runes again after you Ascend.</p>':`<p class="guide"><strong>Choose your runes for this moon.</strong> You have ${left} minute${left===1?'':'s'} to change them, or press Lock in when you’re happy.</p><div class="actions"><button class="btn primary" data-rlock>Lock in</button></div>`}
   ${fams?`<div class="sec-label">Family bonuses</div><p class="guide">${fams}</p>`:''}
   <div class="sec-label">Worn · ${eq.length} of ${n}</div><div class="ms-list">${eq.length?eq.map(card).join(''):'<p class="guide">None worn.</p>'}</div>
   <div class="sec-label">Your runes · ${own.length}</div><div class="ms-list">${own.filter(id=>!eq.includes(id)).map(card).join('')||'<p class="guide">No more runes yet.</p>'}</div>`}
-function runeMoonStart(){if(!isCamp()||voyN()<1)return;const R0=runeData();if(!R0.init||R0.moon===S.seed)return;R0.moon=S.seed;R0.locked=0;R0.lockAt=(S.time||0)+300;saveMeta();
-  if(Object.keys(R0.own).length)whenIdle(()=>{TAB.asc='runes';showAscension()})}
+function runeMoonStart(){if(!isCamp()||voyN()<1)return;const R0=runeData();if(!R0.init||R0.moon===S.seed)return;R0.moon=S.seed;R0.locked=0;R0.lockAt=0;saveMeta();
+  // wait out the welcome cards a new moon opens with (a Voyage's arrives a moment late), then show the picker
+  if(Object.keys(R0.own).length)setTimeout(()=>whenIdle(()=>{if(runeData().seen!==S.seed){TAB.asc='runes';showAscension()}}),1600)}
 // rule-changers
 function momK(b){return runeOn('momentum')?1+Math.min(.3,(b.mom||0)/60*.005):1}
 function runePw(){return (runeOn('momentum')?1.2:1)*(runeOn('echorune')?1.2:1)}
@@ -1220,8 +1223,8 @@ function showAscension(){
 }
 function relicTitle(k){return `<span style="color:${RARITY[RELICS[k].r].col}">${RELICS[k].n}</span>`}
 // Three different Relics, weighted by rarity; challenge relics never come from here
-function relicW(k){const r=RELICS[k].r;return RARITY[r].w*((r==='e'||r==='l')?[1,1.5,2][ssLv('lucky')]:1)*(r!=='c'&&nupLv('keystone')?1.25:1)}
-function relicOffer(rar,n,rare){rare=rare||hl('finer')>0;const ks=Object.keys(RELICS).filter(k=>!RELICS[k].sig&&!RELICS[k].ring&&(!rar||RELICS[k].r===rar)&&(!rare||RELICS[k].r!=='c')),o=[],want=n||3+ssLv('wide')+(orbDone('attune')?1:0)+hl('wider')+(famN('star')>=3?1:0);
+function relicW(k){const r=RELICS[k].r;return RARITY[r].w*((r==='e'||r==='l')?[1,1.5,2][ssLv('lucky')]:1)*(r!=='c'&&nupLv('keystone')?1.25:1)*(r!=='c'&&hl('finer')?2:1)}
+function relicOffer(rar,n,rare){const ks=Object.keys(RELICS).filter(k=>!RELICS[k].sig&&!RELICS[k].ring&&(!rar||RELICS[k].r===rar)&&(!rare||RELICS[k].r!=='c')),o=[],want=n||3+ssLv('wide')+(orbDone('attune')?1:0)+hl('wider')+(famN('star')>=3?1:0);
   while(o.length<want&&o.length<ks.length){let tot=0;const pool=ks.filter(k=>!o.includes(k));for(const k of pool)tot+=relicW(k);let x=Math.random()*tot;for(const k of pool){x-=relicW(k);if(x<=0){o.push(k);break}}}return o}
 function relicCard(k,btn){return `<div class="ms cur"><div class="ms-top"><h4>${relicTitle(k)}</h4><span class="st" style="color:${RARITY[RELICS[k].r].col}">${RARITY[RELICS[k].r].n}${relN(k)?' · owned ×'+relN(k):''}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${relicText(k)}</div>${btn}</div></div>`}
 // Relic forge: 3 of one rarity (from this game's Relics) for a random one a rarity higher
@@ -1310,7 +1313,7 @@ function helmMenu(){const v=S.voy||{charts:0},have=v.charts||0,brs=[...new Set(O
     return `<div class="ms cur"><div class="ms-top"><h4>${u.n}${u.max>1?' · level '+L+' of '+u.max:''}</h4><span class="st">${mx?(u.max>1?'Maxed':'Owned'):c+' chart'+(c===1?'':'s')}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${u.d}</div>${mx?'':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-helm="${k}">${u.max>1?'+1':'Buy'}</button>`}</div></div>`}).join('')}</div>`).join('')}
 function voyTab(){const v=S.voy||{},L=megaSt('starship'),st=curStar();
   let h=`<p class="guide">${voyN()?`Voyage ${voyN()}${st?`, on a <strong>${st.n}</strong>`:''}. `:''}A Voyage leaves this star for a new one and starts the whole game over: Starseeds, the Starseed shop, Nova, Commander and Starlight all reset. You keep your <strong>Relics</strong>, achievements and blueprints, and you’re paid <strong>Starcharts</strong> for the Helm. Every Voyage also adds +50% to all Starseeds you earn afterwards.</p>`;
-  if(canVoyage())h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship is ready</h4><span class="st">+${voyCharts()} Starcharts</span></div><div class="ms-unl">Starcharts come from every Starseed you’ve earned since the last Voyage (cube root), counting this moon’s${starP('charts')>1?`, doubled for the ${curStar().n}`:''}, plus 1 for every ${IRID_PER_CHART.toLocaleString()} Iridium delivered to the Core (${iridCharts()} so far).</div><button class="btn primary" data-voyopen>Choose your road and launch →</button></div>`;
+  if(canVoyage())h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship is ready</h4><span class="st">+${voyCharts()} Starcharts</span></div><div class="ms-unl">Starcharts come from every Starseed you’ve earned since the last Voyage (cube root): ${lifeSeeds().toLocaleString()} so far plus the ${ascSeeds().toLocaleString()} you’d get by Ascending from this moon now${starP('charts')>1?`, doubled for the ${curStar().n}`:''}, plus 1 for every ${IRID_PER_CHART.toLocaleString()} Iridium delivered to the Core (${iridCharts()} so far).</div><button class="btn primary" data-voyopen>Choose your road and launch →</button></div>`;
   else if(ssLv('starship'))h+=`<div class="ms cur"><div class="ms-top"><h4>Build the Starship</h4><span class="st">${megaSt('starship')} of 5 stages</span></div><div class="ms-unl">${shipBuilt()?'Belt each stage’s materials into the Starship: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite. Each stage needs half as much again as the last.':'Place the Starship (5×5, in the build bar) and belt in its five stages: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
   else h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship</h4><span class="st">${ascN()>=2?'Plans: 300,000 Starseeds':'Locked'}</span></div><div class="ms-unl">${ascN()>=2?'Buy the Starship plans in the Starseed shop (Shop tab, Voyage), then build it: a five-stage megaproject that ends in a launch.':'Opens from your second ascension, in the Starseed shop.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
   h+=`<p class="guide">Iridium delivered to the Core: <strong>${(S.irid||0).toLocaleString()}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (each costs more: the next needs ${iridNext()?iridNext().toLocaleString()+' more':'nothing, you’re at the limit of '+IRID_CHART_MAX}; up to ${IRID_CHART_MAX} per Voyage).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
@@ -1327,7 +1330,7 @@ function showStarPick(){
 function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
   const v=S.voy||{n:0,charts:0,total:0,helm:{}},got=voyCharts(),H=v.helm||{},hl=x=>H[x]||0;
   const nup={},DEEP_NUP=['bore','reach','thrift','cool','resonance','grant','echo','press','overpack'];for(const q in S.nup||{}){if(DEEP_NUP.includes(q))nup[q]=S.nup[q];else if(hl('novamem'))nup[q]=Math.floor((S.nup[q]||0)*.25*hl('novamem'))}
-  const ss=hl('ancestry')?Object.assign({},S.ss||{}):{};delete ss.starship;if(hl('packed'))ss.dense=Math.max(ss.dense||0,2);
+  const ss={};if(hl('packed'))ss.dense=2;
   const d={v:1,wv:3,dd2:1,seed:(Math.random()*1e9|0),inv:startInv(),ms:TUT,prog:{},petals:0,gt:0,gavg:0,ft:0,favg:0,
     free:hl('crate')?{drill:4,smelter:4,fab:2}:{},relics:S.relics||[],relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,
     cmd:hl('command')?S.cmd||{}:{},cmdBank:hl('command')?(S.cmdBank||0)+constN(S.petals):0,cmdSpent:hl('command')?S.cmdSpent||0:0,
@@ -4313,7 +4316,7 @@ function load(){try{const s=localStorage.getItem(CUR);return s?JSON.parse(s):nul
 function start(data,forceNew){
   let d=forceNew?null:(data&&data.v?data:load());
   const seed=d?d.seed:(Math.random()*1e9|0);
-  S=fresh(seed);if(d){if(d.asc&&typeof d.asc==='object')S.asc=d.asc;S.mode=d.mode||'campaign';S.mod=d.mod&&MODS[d.mod]?d.mod:null;S.mods=Array.isArray(d.mods)?d.mods.filter(k=>MODS[k]):[];S.moon=d.moon&&typeof d.moon==='object'?d.moon:null;S.ch=d.ch&&CHALLENGES[d.ch]?d.ch:null;S.daily=d.daily||null;S.voy=d.voy&&typeof d.voy==='object'?d.voy:null;ROADFIX=fixRoads(S.voy);S.landed=Array.isArray(d.landed)?d.landed.filter(q=>q&&ORE_KEYS[q.k]):[]}applyGrav();genWorld(seed);
+  S=fresh(seed);if(d){if(d.asc&&typeof d.asc==='object')S.asc=d.asc;S.mode=d.mode||'campaign';S.mod=d.mod&&MODS[d.mod]?d.mod:null;S.mods=Array.isArray(d.mods)?d.mods.filter(k=>MODS[k]):[];S.moon=d.moon&&typeof d.moon==='object'?d.moon:null;S.ch=d.ch&&CHALLENGES[d.ch]?d.ch:null;S.daily=d.daily||null;S.voy=d.voy&&typeof d.voy==='object'?d.voy:null;ROADFIX=fixRoads(S.voy);if(S.voy&&S.voy.helm&&S.voy.helm.ancestry){delete S.voy.helm.ancestry;S.voy.charts=(S.voy.charts||0)+60;HELMREF=60}S.landed=Array.isArray(d.landed)?d.landed.filter(q=>q&&ORE_KEYS[q.k]):[]}applyGrav();genWorld(seed);
   place('core',191,191,0,true);
   if(d){
     Object.assign(S,{inv:d.inv||{},ms:d.ms||0,prog:d.prog||{},petals:d.petals||0,gt:d.gt||0,gavg:d.gavg||0,up:d.up||{belt:0,vein:0},time:d.time||0,flags:d.flags||{del:0},unl:d.unl||S.unl,rec:d.rec||[],seen:d.seen||{},newT:d.newT||[]});
@@ -4469,7 +4472,7 @@ function tqChoice(k){closeModal();
 // the Remains: Drills touching it mine Starseeds and Nova shards straight to the Core
 function remainsTick(b,dt){b.acc=(b.acc||0)+dt;if(b.acc<1)return;const t=b.acc;b.acc=0;let n=0;
   for(const q of S.bs.values()){if((q.t!=='drill'&&q.t!=='deepdrill')||q.bp)continue;const w=q.w||1;if(q.x+w>=b.x&&q.x<=b.x+5&&q.y+w>=b.y&&q.y<=b.y+5&&!(q.x+w<=b.x&&q.y+w<=b.y))n+=q.t==='deepdrill'?4:1}
-  b.dn2=n;if(!n)return;S.asc=S.asc||{n:0,seeds:0,total:0};const sd=.5*n*t;S.asc.seeds+=sd;b.sd=(b.sd||0)+sd;b.nv=(b.nv||0)+n*t/600;if(b.nv>=1){const k=Math.floor(b.nv);b.nv-=k;addInv('nova',k)}}
+  b.dn2=n;if(!n)return;S.asc=S.asc||{n:0,seeds:0,total:0};b.sf=(b.sf||0)+.5*n*t;const sd=Math.floor(b.sf);if(sd){b.sf-=sd;S.asc.seeds=(S.asc.seeds||0)+sd;S.asc.total=(S.asc.total||0)+sd;b.sd=(b.sd||0)+sd}b.nv=(b.nv||0)+n*t/600;if(b.nv>=1){const k=Math.floor(b.nv);b.nv-=k;addInv('nova',k)}}
 // the beast itself, drawn from above: armoured shell, spined back, heavy tail, four stamping legs and a horned head
 function drawTarr(g,z){const C=CUT;if(!C)return;const M=C.mon;
   // rubble where buildings stood, and the beast's three-toed prints
@@ -4584,6 +4587,7 @@ function boot(data){
   else showTitle();
   if(S.relicPick)whenIdle(()=>{if(S.relicPick)showRelicPick()});
   // a save whose road record had dropped an earlier Voyage: say what was added back
+  if(HELMREF){const n=HELMREF;HELMREF=0;save();whenIdle(()=>openModal(`<span class="eyebrow">The Helm</span><h1>Ancestral shop refunded</h1><p>Ancestral shop has left the Helm: Voyages now always start the Starseed shop over. Its <strong>${n} Starcharts</strong> are back for you to spend (Powers → Ascension → Voyage).</p><button class="btn primary" data-close>Got it</button>`))}
   if(ROADFIX&&ROADFIX.length){const ks=ROADFIX.slice();ROADFIX=null;save();whenIdle(()=>openModal(`<span class="eyebrow">Voyage roads</span><h1>Road record repaired</h1><p>Your save had lost track of an earlier Voyage, so some roads were counted too few times. From your Voyage history you now carry: <strong>${Object.keys(voyRoads()).filter(k=>PATHS[k]&&roadLv(k)).map(k=>PATHS[k].n+(roadLv(k)>1?' ×'+roadLv(k):'')).join(', ')}</strong>.</p>${ks.includes('float')&&minDn()>=2?'<p>Low-gravity twice makes <strong>Packed</strong> the minimum: every drill, machine and dock now runs Packed.</p>':''}<p>Rewards for a road taken more than once double each time, so those count too.</p><button class="btn primary" data-close>Got it</button>`))}
   if(S.chOffer)whenIdle(showChReward);
   const sn=seenN();
