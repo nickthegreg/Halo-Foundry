@@ -1,6 +1,12 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:103,date:'2026-12-02',title:'Smoother late game',items:[
+    'Big factories run much more smoothly. Launch Rings sending up hundreds of petals a second no longer flood the screen with thousands of sparkles; each petal still gets its glow and a trail, and launches you can’t see cost nothing.',
+    'Zoomed out, the ground is drawn from smaller copies and conveyor items become coloured dots, so the whole factory stays smooth at a glance.',
+    'Painted buildings are shrunk once for each zoom level instead of every frame, so they also shimmer less.',
+    'New in Settings → Performance: Light effects for phones or slower computers, and a frame-rate readout.'
+  ]},
   {n:102,date:'2026-12-01',title:'Drills on the remains',items:[
     'Drills and Deep Drills can now be placed touching the Tarrasque remains even where there’s no ore. They mine the corpse for Starseeds and Nova shards and don’t need an output conveyor.'
   ]},
