@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:108,date:'2026-12-03',title:'No old-moon offline pay',items:[
+    'Fixed: going offline right after you Ascend or Voyage could pay you hours of your old factory’s output on the new moon. The last moment of the old moon’s deliveries and launches was leaking into the new moon’s offline rates. A new moon now starts from zero, and so does its Production panel.'
+  ]},
   {n:107,date:'2026-12-03',title:'Market takes packed for dense',items:[
     'Market contracts now take a more compressed item for a less compressed ask: a packed item counts as 2 toward a dense ask, or 4 toward a plain one, and a dense item as 2 plain. On a Packed-only moon you can fill every contract.'
   ]},
