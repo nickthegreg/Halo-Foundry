@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:107,date:'2026-12-03',title:'Market takes packed for dense',items:[
+    'Market contracts now take a more compressed item for a less compressed ask: a packed item counts as 2 toward a dense ask, or 4 toward a plain one, and a dense item as 2 plain. On a Packed-only moon you can fill every contract.'
+  ]},
   {n:106,date:'2026-12-02',title:'Runes after a Voyage, Starseed counting, Helm changes',items:[
     'Runes: the 5 minutes to set your runes now start when you first see the rune picker on a moon, not when the moon begins. After a Voyage the picker used to open behind the Voyage card and lock before you could reach it. If that happened on the moon you’re on now, you can still choose: Powers → Ascension → Runes.',
     'Starseeds mined from the Tarrasque remains now count toward your lifetime Starseeds (and so toward Starcharts), and come in whole numbers.',

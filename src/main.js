@@ -952,11 +952,14 @@ function grantReward(rw){
 }
 function mkB(k){return (S&&S.mkB&&S.mkB[k])||0}
 function cDone(c){for(const k in c.need)if((c.have[k]||0)<c.need[k])return false;return true}
+// An item fills an ask for the same good at its own compression or lower: a packed item counts as 2 dense or 4 plain,
+// a dense one as 2 plain. Contracts are served in order (timed, commission, then the rest), an exact match first.
 function mkAccept(t){
   const M=S.mk,list=[...(M.timed&&M.timed.on?[M.timed]:[]),...(M.comm?[M.comm]:[]),...M.open],bt=BASE_OF[t]||t,u=worth(t);
   for(const c of list){
     if(c.need[t]!=null&&(c.have[t]||0)<c.need[t]){c.have[t]=(c.have[t]||0)+1;if(cDone(c))mkComplete(c);return true}
-    if(c.need[bt]!=null&&(c.have[bt]||0)<c.need[bt]){c.have[bt]=Math.min(c.need[bt],(c.have[bt]||0)+u);if(cDone(c))mkComplete(c);return true}
+    for(const q in c.need){if(q===t||(BASE_OF[q]||q)!==bt)continue;const wq=worth(q);if(wq>u||(c.have[q]||0)>=c.need[q])continue;
+      c.have[q]=Math.min(c.need[q],(c.have[q]||0)+u/wq);if(cDone(c))mkComplete(c);return true}
   }
   // surplus goes on to the Core so a finished contract never jams the belt
   addInv(t);return true;
@@ -1001,6 +1004,7 @@ function mkPanel(){
   if(M.comm)h+=`<div class="sec-label">Commission</div>`+mkCard(M.comm,false);
   else{const nx=COMM_EVERY*((S.mkComm||0)+1)+(S.mkCommSkip||0)-(S.mkTot||0);h+=`<p class="desc">The Patron offers a commission, the only contract that pays a Relic, after ${nx} more contract${nx===1?'':'s'}.</p>`}
   h+=`<div class="sec-label">Open contracts · ${M.open.length}</div>`+(M.open.length?M.open.map(c=>mkCard(c,false)).join(''):'<p class="desc">Clients are on their way.</p>');
+  if(ssLv('dense')||minDn())h+=`<p class="desc">A packed item counts as 2 toward a dense ask or 4 toward a plain one, and a dense item as 2 plain.</p>`;
   const bs=['spd','belt','pow','drill'].filter(k=>mkB(k));
   if(bs.length||S.mkSeed)h+=`<div class="sec-label">Earned on this moon</div><p class="desc">${bs.map(k=>`+${Math.round(mkB(k)*100)}% ${BOOSTS[k]}`).join(' · ')}${S.mkSeed?`${bs.length?' · ':''}+${S.mkSeed}% Starseeds when you Ascend`:''}</p>`;
   return h;
@@ -4563,7 +4567,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},PARTS,save,serialize,grantOffline,astLiveList,renderSheet,dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},PARTS,save,serialize,grantOffline,astLiveList,renderSheet,mkAccept,dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.
