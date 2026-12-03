@@ -1263,7 +1263,7 @@ function doAscend(mod){
   const past=pastMoons().concat([{n:S.moon?S.moon.n:ascN()?'Moon '+(ascN()+1):'Home',id:S.moon?S.moon.id:S.gal?S.gal.at:0,petals:S.petals,lat:S.lat||0,ring:ringN(),swarm:swarmN(),asc:ascN(),seed:S.seed,mods:modList(),bias:S.moon?S.moon.bias:0,seeds:got}]);
   let ddRefund=0;{const n=countOf('deepdrill');for(let k=0;k<n;k++)ddRefund+=costOf('deepdrill',k).ember||0;if(ddRefund>0)inv.ember=(inv.ember||0)+ddRefund}
   const nl=ssLv('notes'),done={};if(nl)for(const id in TECH)if(TECH[id].t<=nl&&!TECH[id].late)done[id]=1;const warm=ssLv('warm')?1:0;
-  const d={v:1,wv:3,dd2:1,seed:(Math.random()*1e9|0),inv,ms:TUT,prog:{},petals:0,gt:warm,gavg:0,ft:warm,favg:0,rsh:{done,cur:null,p:{},lv:{}},free:ssLv('crate')?{drill:4,smelter:4,fab:2}:{},ringWins:S.ringWins||0,relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,relicRR:ssLv('reroll'),
+  const d={v:1,wv:3,dd2:1,seed:(Math.random()*1e9|0),inv,ms:TUT,prog:{},petals:0,gt:warm,gavg:0,ft:warm,favg:0,rsh:{done,cur:null,p:{},lv:{}},free:ssLv('crate')||hl('crate')?{drill:4,smelter:4,fab:2}:{},ringWins:S.ringWins||0,relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,relicRR:ssLv('reroll'),
     cmd:S.cmd||{},cmdBank:(S.cmdBank||0)+constN(S.petals),cmdSpent:S.cmdSpent||0,crown:S.crown||{},crownBank:(S.crownBank||0)+crownN(),crownSpent:S.crownSpent||0,asc:{n:A.n+1,seeds:(A.seeds||0)+got,total:(A.total||0)+got},
     up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,nova:S.flags.nova,ascHint:1},refined:S.refined||0,seen:S.seen,bs:[],fromCode:1,
     ss:S.ss||{},nup:S.nup||{},relics:S.relics||[],relicPick:S.relicPick||relicOffer(),mod,mods,moon,gal,past,irid:S.irid||0,voy:S.voy||null,starOffer:S.starOffer||null,arrLv:S.arrLv||0,starlight:S.starlight||0,sl:S.sl||{},boreWins:S.boreWins||0,banes:S.banes||[],banePick:baneOffer(),ach:S.ach||{},mkRep:S.mkRep||{},mkTot:S.mkTot||0,mkComm:S.mkComm||0,mkCommSkip:S.mkCommSkip||0,mkTimed:S.mkTimed||0,mkHuge:S.mkHuge||0,objAll:S.objAll||0};if(S.relicPick)d.relicExtra++;if(moon&&moon.sp==='anomaly')d.relicExtraR++;
@@ -1276,6 +1276,20 @@ function doAscend(mod){
 
 // ================= Voyage: the second tier =================
 // Build a Starship, leave the star, and start the whole game again with Starcharts to spend in the Helm.
+// Tester: start the moon you're on over as if you'd just landed. Same map, modifiers and roads; your Relics, banes,
+// Starseeds, Starcharts and shop stay as they are now. Buildings, inventory, research and milestones go back to the
+// start (Ember and Nova shards stay), and you can choose your runes again. Nothing is earned or paid for it.
+function restartMoon(){if(!testerOK()||!isCamp())return;
+  const inv=startInv();for(const k of ['ember','nova'])if(S.inv[k]>0)inv[k]=S.inv[k];
+  const nl=ssLv('notes'),done={};if(nl)for(const id in TECH)if(TECH[id].t<=nl&&!TECH[id].late)done[id]=1;const warm=ssLv('warm')?1:0;
+  const d={v:1,wv:3,dd2:1,seed:S.seed,inv,ms:ascN()||voyN()?TUT:0,prog:{},petals:0,gt:warm,gavg:0,ft:warm,favg:0,rsh:{done,cur:null,p:{},lv:{}},free:ssLv('crate')||hl('crate')?{drill:4,smelter:4,fab:2}:{},
+    ringWins:S.ringWins||0,relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,relicRR:S.relicRR||0,
+    cmd:S.cmd||{},cmdBank:S.cmdBank||0,cmdSpent:S.cmdSpent||0,crown:S.crown||{},crownBank:S.crownBank||0,crownSpent:S.crownSpent||0,asc:Object.assign({},S.asc||{n:0,seeds:0,total:0}),
+    up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,nova:S.flags.nova,ascHint:1},refined:S.refined||0,seen:S.seen,bs:[],fromCode:1,
+    ss:S.ss||{},nup:S.nup||{},relics:S.relics||[],relicPick:S.relicPick||null,mod:S.mod||null,mods:S.mods||[],moon:S.moon||null,gal:S.gal||null,past:pastMoons(),irid:S.irid||0,voy:S.voy||null,starOffer:S.starOffer||null,arrLv:S.arrLv||0,starlight:S.starlight||0,sl:S.sl||{},boreWins:S.boreWins||0,banes:S.banes||[],banePick:S.banePick||null,ach:S.ach||{},
+    mkRep:S.mkRep||{},mkTot:S.mkTot||0,mkComm:S.mkComm||0,mkCommSkip:S.mkCommSkip||0,mkTimed:S.mkTimed||0,mkHuge:S.mkHuge||0,objAll:S.objAll||0};
+  if(voyN()){const R0=runeData();R0.moon=null;R0.seen=null;R0.locked=0;saveMeta()}
+  start(d);GALP=null;if(S.moon&&S.moon.sp==='derelict')placeWrecks();cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,'#d8b4ff',40);sfx('place');showToast('Moon restarted from landing')}
 function startInv(){const L=hl('stores');return {iron:400+2000*L,copper:200+2000*L,...(L?{gear:500*L,wire:500*L}:{})}}
 function voyN(){return (S&&S.voy&&S.voy.n)||0}
 // Helm effects that apply only in the main game
@@ -3404,6 +3418,7 @@ function showMenu(){
   <label class="slider" for="musicVol"><span>Music</span><input id="musicVol" type="range" min="0" max="100" value="${Math.round(AU.mv*100)}"></label>
   <label class="slider" for="sfxVol"><span>Effects</span><input id="sfxVol" type="range" min="0" max="100" value="${Math.round(AU.sv*100)}"></label>
   <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px">${AU.cur?`Now playing <strong>${AU.cur}</strong> · ${AU.genre}`:AU.ctx?'Between tunes':'Sound starts after your first tap'}</p><button class="btn" style="flex:none;padding:0 16px" data-next>Next tune</button></div>
+  ${testerOK()&&isCamp()?`<div class="sec-label">This moon · tester</div><div class="actions"><button class="btn" data-restartmoon>Restart this moon</button></div><p class="desc">Starts the moon you’re on over from landing: same map, modifiers and roads, and your Relics, banes, Starseeds, Starcharts and shop as they are now. Buildings, inventory, research and milestones go back to the start (Ember and Nova shards stay), and you can choose your runes again.</p>`:''}
   ${testerOK()?`<div class="sec-label">Tarrasque · tester</div><div class="actions"><button class="btn" data-tqtest="1">Play encounter 1</button><button class="btn" data-tqtest="2">Play encounter 2</button></div><p class="desc">Tester runs change nothing: no buildings lost, no shells spent, no rewards.</p>`:''}
   ${testerOK()?`<div class="sec-label">Game speed · tester</div><div class="seg">${[1,2,3].map(v=>`<button data-speed="${v}" class="${speed===v?'on':''}">${v}×</button>`).join('')}</div>`:`<div class="sec-label">Tester access</div><form class="seg" id="testerForm"><input id="testerPw" type="password" autocomplete="off" placeholder="Password" aria-label="Tester password" style="flex:2;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--text);padding:0 12px;font:inherit"><button type="submit">Unlock</button></form><p id="testerMsg" style="font-size:13px">Unlocks game speed controls for testing.</p>`}
   <div class="sec-label">Save</div><p class="guide">Progress saves on this device every few seconds. A save code moves this game to another device.</p>
@@ -3430,6 +3445,7 @@ elCard.addEventListener('click',e=>{
   else if(b.hasAttribute('data-showfps')){SHOWFPS=!SHOWFPS;try{localStorage.setItem('halo-foundry-fps',SHOWFPS?'1':'0')}catch(_){}sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.biome){setBiome(b.dataset.biome);sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.tqtest){if(!testerOK())return;closeModal();tqStart(+b.dataset.tqtest,true)}
+  else if(b.hasAttribute('data-restartmoon')){if(!testerOK())return;if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();b.textContent='Tap again to restart: this moon’s progress is lost';return}restartMoon()}
   else if(b.dataset.speed){if(!testerOK())return;speed=+b.dataset.speed;S.speed=speed;showMenu()}
   else if(b.dataset.up){const k=b.dataset.up;if(UPG[k].max&&(S.up[k]||0)>=UPG[k].max)return;const c=UPG[k].cost(S.up[k]||0);if(!canAfford(c)){showToast('Need '+missing(c)+' more');return}pay(c,-1);dAdd(costVal(c),'u');S.up[k]=(S.up[k]||0)+1;save();showMenu();showToast(UPG[k].n+' is now level '+S.up[k])}
   else if(b.dataset.tech){const id=b.dataset.tech;S.res.cur=S.res.cur===id?null:id;sfx('tick');showResearch();hudTick(true)}
