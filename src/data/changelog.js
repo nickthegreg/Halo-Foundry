@@ -1,6 +1,11 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:110,date:'2026-12-08',title:'Big factories run fast again',items:[
+    'Huge factories simulate about ten times faster. Relic, rune and shop bonuses are now worked out once per step instead of by every machine, again and again.',
+    'Drills remember which ore tiles are in reach instead of rescanning their whole area for every dig.',
+    'Dense and packed drills take all the digs for an item in one go. They take the same ore from the same tiles as before.'
+  ]},
   {n:109,date:'2026-12-03',title:'Restart a moon (tester) and Settler crate fix',items:[
     'Tester: Menu → Settings → This moon → Restart this moon starts the moon you’re on over from landing. You keep the same map, modifiers and roads, and your Relics, banes, Starseeds, Starcharts and shop stay as they are. Buildings, inventory, research and milestones go back to the start, and you can choose your runes again.',
     'The Helm’s Settler crate now gives its free drills, smelters and fabricators on every moon, as it says, not only the first moon of a Voyage.'

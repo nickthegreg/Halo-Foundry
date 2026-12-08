@@ -106,8 +106,13 @@ function modList(){return S&&S.mods&&S.mods.length?S.mods:S&&S.mod?[S.mod]:[]}
 function modOn(k){return !!S&&(S.mod===k||(!!S.mods&&S.mods.includes(k)))}
 function moonSp(k){return !!S&&isCamp()&&!!S.moon&&S.moon.sp===k}
 function chal(){return S&&S.ch?CHALLENGES[S.ch]:null}
-// Sum of one relic stat over this game's relics, plus challenge relics (main game only)
-function relStat(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};if(S&&isCamp()&&voyN()>=1){for(const id of runeEq())v+=runeFx(id,k);v+=famStat(k)}for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
+// Sum of one relic stat over this game's relics, plus challenge relics (main game only).
+// Machines ask for these many times a tick, so each total is worked out once and cached; the cache is cleared every
+// simulation step, every frame and on every tap, so a new Relic, rune or shop level counts straight away.
+let RSC=Object.create(null);function relFresh(){RSC=Object.create(null)}
+document.addEventListener('pointerdown',relFresh,true);document.addEventListener('click',relFresh,true);
+function relStat(k){const c=RSC[k];if(c!==undefined)return c;return RSC[k]=relStat0(k)}
+function relStat0(k){let v=0;const add=r=>{const f=RELICS[r]&&RELICS[r].fx;if(f&&f[k])v+=f[k]};if(S&&isCamp()&&voyN()>=1){for(const id of runeEq())v+=runeFx(id,k);v+=famStat(k)}for(const r of (S&&S.relics)||[])add(r);if(S&&S.ss)for(const q in S.ss){const f=SS[q]&&SS[q].fx;if(f&&f[k])v+=f[k]*(S.ss[q]||0)}if(isCamp()){for(const r of META.crelics)add(r);const cu=META.cup||{};if(k==='spd')v+=5*(cu.sugar||0);if(k==='solar')v+=10*(cu.moon||0)}return v}
 function rp(k){return 1+relStat(k)/100}
 // ---------- Runes: chosen trade-offs, from your first Voyage on. Kept per save slot in META.runes ----------
 function runeData(){META.runes=META.runes||{};return META.runes[CUR]=META.runes[CUR]||{own:{},eq:[]}}
@@ -163,7 +168,8 @@ function drillR(t){return B[t].r+(t==='deepdrill'?nupLv('reach'):0)}
 function drillMult(b){return Math.pow(1-.4*roadPen(),roadLv('heavy'))*(B[b.t].mult||1)*(b.t==='deepdrill'?1+.2*nupLv('bore'):1)*rp('drill')*(modOn('thin')?1.5:1)*(b.ore==='voidstone'&&ssLv('vsight')?1.5:1)*(b.ore==='voidstone'&&b.t==='deepdrill'&&nupLv('lens')?1.5:1)*(1+.1*orbLv('harvest'))*bm('drill',.95)*(1+mkB('drill'))}
 function oreUse(b){return (b.t==='deepdrill'?.5*Math.pow(.85,nupLv('thrift')):1)*(modOn('thin')?2:1)}
 // Deep veins doesn't apply to carbon
-function veinMul(o){return Math.pow(1.5,o==='carbon'?0:(S.up&&S.up.vein)||0)*(1+seedOreB())*rp('ore')*((o==='voidstone'||o==='starsand')&&orbDone('survey')?1.5:1)*(orbDone('surv2')?1.25:1)*bm('ore',.92)*(1+galPerk('ore'))*(1+.5*hl('bounty'))}
+function veinMul(o){const ck='v:'+o,c=RSC[ck];if(c!==undefined)return c;return RSC[ck]=veinMul0(o)}
+function veinMul0(o){return Math.pow(1.5,o==='carbon'?0:(S.up&&S.up.vein)||0)*(1+seedOreB())*rp('ore')*((o==='voidstone'||o==='starsand')&&orbDone('survey')?1.5:1)*(orbDone('surv2')?1.25:1)*bm('ore',.92)*(1+galPerk('ore'))*(1+.5*hl('bounty'))}
 // Every Menu upgrade level compounds the halo: ×1.01 per level
 function upTotal(){let n=0;for(const k in (S.up||{}))n+=S.up[k]||0;return n}
 function haloMul(){return Math.pow(1.01,upTotal())}
@@ -467,7 +473,7 @@ function launch(b){
 function dayPhase(){return (S.time/(DAY_LEN*starP('day'))+0.18)%1}
 function daylight(){if(modOn('eternal'))return 1;return Math.max(0,Math.min(1,Math.sin(dayPhase()*Math.PI*2)*1.3+(modOn('longnight')?-.15:.5)))}
 
-function sim(dt){
+function sim(dt){relFresh();
   S.time+=dt;statTick(dt);BV=BELT_V*(1+.2*((S.up&&S.up.belt)||0))*rp('belt')*(modOn('lowg')?1.5:1)*(1+rungSum('belt'))*(1+.05*orbLv('flow'))*bm('belt',.95)*(1+mkB('belt'))*Math.pow(1-.4*roadPen(),roadLv('heavy'))*(1+.15*hl('current'));
   const day=daylight();
   const sday=orbDone('tether')?Math.max(day,.5):day;
@@ -516,7 +522,7 @@ function sim(dt){
             if(mo<=0&&deep){if(!b.bed){b.bed=true;b.prog=Math.min(b.prog,1)}mo=2}
             if(mo<0){b.prog=1;b.wait=true;b.active=false;break}
             if(!mo){b.dep=true;b.prog=0;b.active=false;break}
-            if(b.dn&&mo===1){const nd=digOre(b);for(let k=1;k<nd;k++)if(mineOne(b)<=0)break}
+            if(b.dn&&mo===1){const nd=digOre(b);if(nd>1)mineMulti(b,nd-1)}
             b.prog-=1;if(deep&&b.dn===1&&Math.random()<.06*nupLv('overpack'))b.op=(b.op||0)+1;else b.out++;stat('p',dOut(b,b.ore));if(deep&&Math.random()<.1*nupLv('echo')){b.out++;stat('p',dOut(b,b.ore))}if(!n)sfx('drill',b.x+.5,b.y+.5,b.ore)}
           if(deep&&b.prog>4)b.prog=4}
         if(b.op>0&&PACK_OF[b.ore]&&pushPorts(b,PACK_OF[b.ore],outPorts(b)))b.op--;
@@ -883,7 +889,7 @@ function railTick(b,dt,sat){
 }
 // ================= goals: banes, Market contracts, Moon objectives, achievements =================
 function baneN(k){let n=0;for(const b of ((S&&S.banes)||[]).slice(S?hl('absolve'):0))if(b===k)n++;return n}
-function bm(k,p){return Math.pow(p,baneN(k))}
+function bm(k,p){const ck='b:'+k+p,c=RSC[ck];if(c!==undefined)return c;return RSC[ck]=Math.pow(p,baneN(k))}
 // Recipe inputs and outputs after banes
 function recIn(k){const r=RECIPES[k].in,g=k==='gear'?baneN('gear'):k==='circuit'?baneN('circuit'):k==='steel'?baneN('steel'):0;if(!g)return r;const o=Object.assign({},r);if(k==='gear')o.iron+=g;else if(k==='circuit')o.wire+=g;else o.carbon+=g;return o}
 // ---------- banes ----------
@@ -1424,7 +1430,7 @@ function astTick(dt){if(!astOn())return;S.ast=S.ast||[];
   if((voyN()>0||modOn('belt'))&&S.ms>=1){S.landT=(S.landT==null?240/beltK():S.landT)-dt*(1+.25*helmLv('landfall'))*starP('ast');if(S.landT<=0){S.landT=600/beltK();landfall()}}}
 // a small asteroid lands somewhere open inside the frontier and leaves a rich patch of ore
 function landBlob(L){for(let y=Math.floor(L.y-L.r-1);y<=L.y+L.r+1;y++)for(let x=Math.floor(L.x-L.r-1);x<=L.x+L.r+1;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;
-  const d=Math.hypot(x+.5-L.x,y+.5-L.y);if(d<L.r){const i=y*W+x;if(ORE[i]&&ORE[i]!==L.k)continue;ORE[i]=L.k;RES[i]=Math.round(L.v*(1.2-.4*d/L.r))}}}
+  const d=Math.hypot(x+.5-L.x,y+.5-L.y);if(d<L.r){const i=y*W+x;if(ORE[i]&&ORE[i]!==L.k)continue;ORE[i]=L.k;OREV++;RES[i]=Math.round(L.v*(1.2-.4*d/L.r))}}}
 function landfall(){const lim=mapLim(),R=Math.random;
   for(let t=0;t<300;t++){const a=R()*6.283,dd=14+R()*(lim-18),x=Math.round(CX+Math.cos(a)*dd)+.5,y=Math.round(CY+Math.sin(a)*dd)+.5,r=2.2+R()*1.6;
     let ok=true;for(let yy=Math.floor(y-r-1);yy<=y+r+1&&ok;yy++)for(let xx=Math.floor(x-r-1);xx<=x+r+1;xx++){const i=yy*W+xx;if(!inLim(xx,yy)||ORE[i]||RES0[i]>0||S.grid[i]){ok=false;break}}
@@ -1853,7 +1859,7 @@ function genWorld(seed){
     if(cut){ORE[i]=0;RES[i]=0;continue}
     RES[i]=Math.max(1,Math.round(RES[i]*m))}
   if(S&&S.landed)for(const L of S.landed)landBlob(L);
-  RES0=RES.slice();ORE0=ORE.slice();
+  RES0=RES.slice();ORE0=ORE.slice();OREV++;
   CHUNKS.clear();
   buildPatches();
 }
@@ -2033,9 +2039,23 @@ function growCore(){
   dirty=true;burst(CX,CY,'#f3c25a',30);return true;
 }
 function deplete(i){ORE[i]=0;RES[i]=0;const x=i%W,y=(i/W)|0;chunkEach((x/CH)|0,(y/CH)|0,(c,k)=>{const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);paintSpentAt(g,x%CH,y%CH,x,y)})}
-function forReach(b,fn){const k=ORE_KEYS.indexOf(b.ore),r=drillR(b.t),w=b.w||1;for(let y=b.y-r;y<=b.y+w-1+r;y++)for(let x=b.x-r;x<=b.x+w-1+r;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(ORE[i]===k&&RES[i]>0&&!(SEEDT&&SEEDT[i]))fn(i)}}
+// Each drill keeps the list of its ore's tiles in reach, so a dig doesn't rescan the whole square. OREV goes up
+// when ore appears where there was none (a new moon, an asteroid landing), which rebuilds the lists. Seeded tiles only
+// ever grow back their original ore, so tiles that started with this ore are always on the list.
+let OREV=1;
+function reachList(b){const k=ORE_KEYS.indexOf(b.ore),r=drillR(b.t),c=b._rl;if(c&&c.v===OREV&&c.r===r&&c.k===k)return c;
+  const w=b.w||1,L=[];for(let y=b.y-r;y<=b.y+w-1+r;y++)for(let x=b.x-r;x<=b.x+w-1+r;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(ORE[i]===k||(ORE0&&ORE0[i]===k))L.push(i)}
+  return b._rl={v:OREV,r,k,L:Int32Array.from(L)}}
+function forReach(b,fn){const c=reachList(b),k=c.k,L=c.L;for(let j=0;j<L.length;j++){const i=L[j];if(ORE[i]===k&&RES[i]>0&&!(SEEDT&&SEEDT[i]))fn(i)}}
 function seededTile(i){const p=PATCH&&PATCH[i]>=0?PATCHES[PATCH[i]]:null;return !!(p&&SEEDT[p.seed])}
 // 1 = mined, 0 = nothing left in reach, -1 = a seeded patch is regrowing but no tile holds a whole unit yet
+// Several digs at once (dense and packed items take 5 or 20): the same ore comes out as digging one at a time, always from
+// the richest tile, but in one pass. The richest tiles are levelled down together until enough has been taken.
+function mineMulti(b,n){const T=[];forReach(b,i=>T.push(i));if(!T.length)return;const use=oreUse(b)/veinMul(b.ore);
+  T.sort((a,c)=>RES[c]-RES[a]);let A=n*use,sum=0,k=0,lvl=0;
+  for(;k<T.length;k++){sum+=RES[T[k]];const nx=k+1<T.length?RES[T[k+1]]:0,lv=(sum-A)/(k+1);if(lv>=nx){lvl=lv;break}}
+  if(k>=T.length){k=T.length-1;lvl=0}
+  for(let j=0;j<=k;j++){const i=T[j];RES[i]=Math.max(0,Math.min(RES[i],lvl));if(RES[i]<=.001)deplete(i)}}
 function mineOne(b){let bi=-1,bv=0;forReach(b,i=>{if(RES[i]>bv){bv=RES[i];bi=i}});if(bi<0)return 0;const use=oreUse(b)/veinMul(b.ore);
   if(bv<use&&seededTile(bi))return -1;RES[bi]-=use;if(RES[bi]<=.001){if(seededTile(bi))RES[bi]=Math.max(0,RES[bi]);deplete(bi)}return 1}
 function reachLeft(b){let n=0;forReach(b,i=>n+=RES[i]);return Math.round(n*veinMul(b.ore)/oreUse(b))}
@@ -4338,7 +4358,7 @@ function serialize(){
 function save(){if(CRASHED)return;try{localStorage.setItem(CUR,JSON.stringify(serialize()))}catch(_){}if(S&&isCamp()&&JSON.stringify(META.cmd||{})!==JSON.stringify(S.cmd||{})){META.cmd=Object.assign({},S.cmd||{});saveMeta()}}
 function load(){try{const s=localStorage.getItem(CUR);return s?JSON.parse(s):null}catch(_){return null}}
 function start(data,forceNew){
-  statReset();
+  statReset();relFresh();
   let d=forceNew?null:(data&&data.v?data:load());
   const seed=d?d.seed:(Math.random()*1e9|0);
   S=fresh(seed);if(d){if(d.asc&&typeof d.asc==='object')S.asc=d.asc;S.mode=d.mode||'campaign';S.mod=d.mod&&MODS[d.mod]?d.mod:null;S.mods=Array.isArray(d.mods)?d.mods.filter(k=>MODS[k]):[];S.moon=d.moon&&typeof d.moon==='object'?d.moon:null;S.ch=d.ch&&CHALLENGES[d.ch]?d.ch:null;S.daily=d.daily||null;S.voy=d.voy&&typeof d.voy==='object'?d.voy:null;ROADFIX=fixRoads(S.voy);if(S.voy&&S.voy.helm&&S.voy.helm.ancestry){delete S.voy.helm.ancestry;S.voy.charts=(S.voy.charts||0)+60;HELMREF=60}S.landed=Array.isArray(d.landed)?d.landed.filter(q=>q&&ORE_KEYS[q.k]):[]}applyGrav();genWorld(seed);
@@ -4571,7 +4591,7 @@ function playTime(k){const P=META.play||{};return k?(P[k]||0)+(k===CUR?playAcc:0
 const PERF={fps:60,sim:0,ren:0,steps:0,parts:0};
 function perfNote(rdt,n,ms,mr){const k=.05;if(rdt>0)PERF.fps+=(1/rdt-PERF.fps)*k;PERF.sim+=(ms-PERF.sim)*k;PERF.ren+=(mr-PERF.ren)*k;PERF.steps+=(n-PERF.steps)*k;PERF.parts=PARTS.length}
 function frame(now){
-  if(STOPPED)return;
+  if(STOPPED)return;relFresh();
   const rdt=Math.min(.1,(now-lastT)/1000);lastT=now;playTick(rdt);
   if(DEF.isOpen){DEF.frame(rdt);requestAnimationFrame(frame);return}
   if(CUT){try{cutStep(rdt);if(CUT)render(rdt)}catch(e){CUT=null;cutUI(false);crashed(e)}requestAnimationFrame(frame);return}
