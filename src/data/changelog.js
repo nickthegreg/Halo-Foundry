@@ -1,6 +1,10 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:112,date:'2026-12-09',title:'Capacitors and blueprints draw faster',items:[
+    'Capacitor Banks no longer slow the game down. Each one used to recount every building on the moon, every frame, to show its charge level.',
+    'Blueprints waiting to be built draw their marching outlines together in one pass, so a big pasted layout no longer drags the frame rate.'
+  ]},
   {n:111,date:'2026-12-08',title:'Crystal: a third compression tier',items:[
     'New: Crystal items, worth 8 each. A Crystal machine or drill takes 64 inputs per item and machines take 3.4× as long. Crystal is Compression level 3 in the Starseed shop (25,000 Starseeds).',
     'Taking the Low-gravity road a third time makes Crystal the minimum. Road mastery trims its cost the same way it does for Dense and Packed, down to 38 inputs and 2.4× the time.',

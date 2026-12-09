@@ -2851,6 +2851,7 @@ function render(rdt){
   drawBeltLayer(g,belts,z,S.time);
   if(bpb.length){g.globalAlpha=.38;drawBeltLayer(g,bpb,z,0);g.globalAlpha=1;const pth=new Path2D();for(const [b,x,y] of bpb)beltPath(pth,b,x,y,z);g.save();g.setLineDash([3,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.8)';g.lineWidth=1.3;g.stroke(pth);g.restore()}
   drawBeltItems(g,belts,z);
+  const ghost=new Path2D();let ghN=0;
   for(const [b,x,y] of mach){
     if(!b.bp){if(b.active)AUvis++;drawMachine(g,b,x,y,z);if(b.dn){const bw=(b.w||1)*z;g.beginPath();g.arc(x+bw-z*.18,y+z*.18,Math.max(3,z*.13),0,7);g.fillStyle=DN_COL[b.dn]||'#8a6bff';g.fill();g.strokeStyle='rgba(8,6,16,.85)';g.lineWidth=Math.max(1,z*.04);g.stroke()}
       if(bneck){const st=badOf(b);if(st&&st===b.bk)b.bkT=(b.bkT||0)+rdt;else{b.bk=st;b.bkT=0}if(st&&b.bkT>1.5){const col=st==='block'?'255,115,120':'242,165,74',a=.55+.25*Math.sin(S.time*3);g.strokeStyle=`rgba(${col},${a})`;g.lineWidth=Math.max(1.5,z*.06);rr(g,x+z*.05,y+z*.05,b.w*z-z*.1,b.w*z-z*.1,z*.18);g.stroke();g.fillStyle=`rgb(${col})`;g.beginPath();g.arc(x+b.w*z-z*.16,y+z*.16,Math.max(2.5,z*.08),0,7);g.fill()}}
@@ -2859,9 +2860,10 @@ function render(rdt){
     if(b.mat!=null){const W2=b.w*z,hh=W2*b.mat,ly=y+W2-hh;g.save();g.beginPath();g.rect(x-2,ly,W2+4,hh+2);g.clip();drawMachine(g,b,x,y,z);g.restore();
       g.save();g.globalCompositeOperation='lighter';const gr=g.createLinearGradient(0,ly-z*.35,0,ly+z*.12);gr.addColorStop(0,'rgba(127,240,208,0)');gr.addColorStop(.75,'rgba(127,240,208,.55)');gr.addColorStop(1,'rgba(220,255,245,.9)');g.fillStyle=gr;g.fillRect(x,ly-z*.35,W2,z*.47);g.restore();
       if(Math.random()<.5&&partRoom(1))PARTS.push({k:'spark',x:b.x+Math.random()*b.w,y:b.y+b.w*(1-b.mat),vx:(Math.random()-.5)*.6,vy:-Math.random()*1.2,life:.4,max:.4,c:'#7ff0d0'});GL=sv;continue}
-    GL=sv;
-    g.save();g.setLineDash([4,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.85)';g.lineWidth=1.5;g.strokeRect(x+2,y+2,b.w*z-4,b.w*z-4);g.restore();
+    GL=sv;ghost.rect(x+2,y+2,b.w*z-4,b.w*z-4);ghN++;
   }
+  // all the waiting blueprints' marching outlines in one stroke
+  if(ghN){g.save();g.setLineDash([4,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.85)';g.lineWidth=1.5;g.stroke(ghost);g.restore()}
   drawRails(g,z,wx0-1,wy0-1,wx1+1,wy1+1);
   for(const b of S.bs.values()){if(b.t!=='railterm'||!b.sh||!b.sh.ph||!b.sh.route)continue;const [px,py]=ptAt(b.sh.route,b.sh.d),sx=w2sx(px),sy=w2sy(py);if(sx<-z*2||sy<-z*2||sx>VW+z*2||sy>VH+z*2)continue;
     const full=b.sh.load.length>0;rr(g,sx-z*.36,sy-z*.36,z*.72,z*.72,z*.2);g.fillStyle=full?'#d8dcea':'#6d6690';g.fill();g.strokeStyle='#9fe8ff';g.lineWidth=Math.max(1,z*.05);g.stroke();
@@ -3897,7 +3899,9 @@ function eraseTo(sx,sy){
 // Spare power fills a Charge bank (MJ). Research draws Charge and items from storage together; it finishes when both are paid.
 // Ongoing research ("rep:<id>") can be done again and again; each level costs more and it keeps going on its own.
 let RES_OPEN=false,resN=0;
-function chargeCap(){let n=0;if(countOf('capacitor'))for(const b of S.bs.values())if(b.t==='capacitor'&&!b.bp)n++;return chargeCapN(n)}
+function chargeCap(){const c=RSC.cc;if(c!==undefined)return c;return RSC.cc=chargeCap0()}
+// every Capacitor Bank shows the charge level, so the total capacity is cached with the other totals (see relStat)
+function chargeCap0(){let n=0;if(countOf('capacitor'))for(const b of S.bs.values())if(b.t==='capacitor'&&!b.bp)n++;return chargeCapN(n)}
 function chargeCapN(n){return Math.round((200+n*B.capacitor.cap)*rp('cap'))}
 // Overcharge pushes machines harder: +10% power draw per level (not Deep Drills, Incinerators or the Spaceport)
 function ocPw(){return (1+.1*repLv('overcharge'))*runePw()}
