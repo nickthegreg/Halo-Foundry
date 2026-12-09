@@ -266,7 +266,7 @@ const SS={
   core:{n:'Core size',max:2,cost:L=>[8,20][L],d:'The Core grows to 5×5, then 7×7, so more lines can feed it. It grows as soon as the tiles around it are clear.',eff:L=>`${3+2*L}×${3+2*L}`},
   trkT:{n:'Trickle: items',max:7,cost:L=>[2,4,8,16,32,60000,600000][L],d:'The Core makes items on its own, as if they were delivered. Each level adds better items.',eff:L=>`tier ${L}`},
   trkR:{n:'Trickle: rate',req:'trkT',max:20,cost:L=>Math.round(2*Math.pow(1.6,L)),d:'Trickle items arrive 50% faster per level. The base rate is 6 of each item a minute.',eff:L=>`${(6*Math.pow(1.5,L)).toFixed(1)}/min each`},
-  dense:{n:'Compression',max:2,minAsc:3,cost:L=>[300,1200][L],d:'Level 1: a Dense mode on Drills, Deep Drills, Smelters, Foundries, Fabricators and Assemblers. A dense item is worth 2 and costs 5; drills dig at full speed, machines take 1.5× as long. Level 2 adds Packed: worth 4, costs 20, machines take 2.25× as long.',eff:L=>['off','Dense','Dense + Packed'][L]},
+  dense:{n:'Compression',max:3,minAsc:3,cost:L=>[300,1200,25000][L],d:'Level 1: a Dense mode on Drills, Deep Drills, Smelters, Foundries, Fabricators and Assemblers. A dense item is worth 2 and costs 5; drills dig at full speed, machines take 1.5× as long. Level 2 adds Packed: worth 4, costs 20, machines take 2.25× as long. Level 3 adds Crystal: worth 8, costs 64, machines take 3.4× as long.',eff:L=>['off','Dense','Dense + Packed','Dense + Packed + Crystal'][L]},
   // Logistics
   lfit:{br:'Logistics',n:'Light fittings',max:1,cost:()=>40,d:'Splitters, Sorters and Crossings cost nothing to build.',eff:L=>L?'free':'off'},
   bins:{br:'Logistics',n:'Deep bins',req:'lfit',max:2,cost:L=>[60,200][L],d:'Batchers hold 100 of each item, then 200.',eff:L=>`${50*Math.pow(2,L)} each`},
@@ -438,11 +438,12 @@ const TOOLS=['inspect','select','blueprints','belt','junction','drill','smelter'
 // Dense items (Compression, from ascension 3): 5 of an item pack into 1 dense item worth 2
 const DENSE_EX=['aether','ember','nova','husk'];
 // Packed (second level): 20 → 1 packed item worth 4
-const DENSE_OF={},PACK_OF={},BASE_OF={};
+const DENSE_OF={},PACK_OF={},CRYS_OF={},BASE_OF={};
 {const base=ITEM_ORDER.filter(k=>!DENSE_EX.includes(k)),low=k=>ITEMS[k].n.charAt(0).toLowerCase()+ITEMS[k].n.slice(1);
   for(const k of base){const d='D_'+k;DENSE_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Dense '+low(k),s:'dense '+ITEMS[k].s,dense:k,tier:1};ITEM_ORDER.push(d)}
-  for(const k of base){const d='P_'+k;PACK_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Packed '+low(k),s:'packed '+ITEMS[k].s,dense:k,tier:2};ITEM_ORDER.push(d)}}
+  for(const k of base){const d='P_'+k;PACK_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Packed '+low(k),s:'packed '+ITEMS[k].s,dense:k,tier:2};ITEM_ORDER.push(d)}
+  for(const k of base){const d='C_'+k;CRYS_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Crystal '+low(k),s:'crystal '+ITEMS[k].s,dense:k,tier:3};ITEM_ORDER.push(d)}}
 // Late-game buildings stay out of the bar until ascension 2
 const LATE_T=['separator','incinerator','railterm','rail','spaceport','elevator','bore','starship'];
 
-export {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,opp,rung};
+export {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,opp,rung};
