@@ -1,6 +1,16 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:113,date:'2026-12-10',title:'Big numbers, the Tarrasque returns, and more',items:[
+    'Numbers everywhere now use one style: three significant figures with K, M, B, T, Qa and so on, including the resource bar (hold or hover a chip for the exact count).',
+    'Power scales past gigawatts: TW, PW, EW, ZW and beyond.',
+    'The Tarrasque comes back every time a Bore reaches the heart, needing 20% more shells after each kill (10K, 12K, 14.4K…). The fight shows the real number of shells as every battery fires, and uses exactly that many. The cutscenes can be skipped once you’ve seen them.',
+    'Artillery shells have their own icon on belts and in menus.',
+    'Starlight (points and perks) now carries over when you Voyage.',
+    'Furnace tiers from 6 on each give both +10% burner power and 10% hotter burning.',
+    'Refineries need more ore per Aether on later Voyages: 1,000 at home, 3,000 after the first Voyage, then 1,000 more per Voyage.',
+    'Classic art is now the default. Painted art is still available in Settings → Art.'
+  ]},
   {n:112,date:'2026-12-09',title:'Capacitors and blueprints draw faster',items:[
     'Capacitor Banks no longer slow the game down. Each one used to recount every building on the moon, every frame, to show its charge level.',
     'Blueprints waiting to be built draw their marching outlines together in one pass, so a big pasted layout no longer drags the frame rate.'

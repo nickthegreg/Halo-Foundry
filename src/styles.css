@@ -67,7 +67,7 @@ button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .power{pointer-events:auto;border-radius:12px;padding:5px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;flex:none;width:150px;text-align:left}
 .power .top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .power .top svg{width:12px;height:12px;flex:none}
-.power .sub{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;white-space:nowrap}
+.power .sub{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 .meter{height:4px;border-radius:2px;background:rgba(255,255,255,.09);overflow:hidden}
 .meter b{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
 .power.short .meter b{background:var(--bad)}

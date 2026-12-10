@@ -1,4 +1,4 @@
-import {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,opp,rung} from './data/game.js';
+import {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,fmtN,opp,rung} from './data/game.js';
 import {BIOMES,BIOME_KEYS} from './data/biomes.js';
 import {genGalaxy,moonSeedMul,QUADS,BANDS,bandOf,SPECIALS,BIAS,GAL_RINGS} from './data/galaxy.js';
 import {FIRST_STEPS,HOWTO,FAQ} from './data/guide.js';
@@ -20,7 +20,8 @@ let STOPPED=false;window.__haloStop=()=>{STOPPED=true;try{window.__haloCtx&&wind
 let BV=1.75;const STEP_DT=1/30;
 function mapLim(){let m=modOn('frontier')?96:64;for(let i=0;i<Math.min(S.gt,RUNGS.length);i++)if(RUNGS[i].map)m=Math.max(m,RUNGS[i].map);return m}
 function inLim(x,y){const L=mapLim();return x>=192-L&&y>=192-L&&x<192+L&&y<192+L}
-function refRatio(){const vb=voyN()?3:1;return Math.max(50*vb,Math.round((1000*vb-Math.floor((S.refined||0)/1000))*(1-Math.min(.5,relStat('refine')/100+.05*crownLv('distill')))*(1-.05*nupLv('still'))*(orbDone('stelref')?.75:1)*bm('refine',1.08)))}
+// ore per Aether: 1,000 on the home moons, 3,000 after the first Voyage and 1,000 more for each Voyage after that
+function refRatio(){const vn=voyN(),vb=vn?vn+2:1;return Math.max(50*vb,Math.round((1000*vb-Math.floor((S.refined||0)/1000))*(1-Math.min(.5,relStat('refine')/100+.05*crownLv('distill')))*(1-.05*nupLv('still'))*(orbDone('stelref')?.75:1)*bm('refine',1.08)))}
 
 // ================= rng =================
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -695,11 +696,11 @@ function padLaunch(b){
   for(let k=0;k<24;k++){const a=Math.random()*3.1416;PARTS.push({k:'smoke',x:b.x+3.5,y:b.y+5,vx:Math.cos(a)*(1+Math.random()*3),vy:-Math.sin(a)*Math.random()*1.2,life:2+Math.random()*2,max:4,r:.5})}
   const O=S.orb;
   if(m==='lab'){O.mods=(O.mods||0)+1;showBanner('Lab module '+O.mods+' in orbit',`Your orbital labs study ${fmtRate(labRate())} kits a second (room for ${labMax()}). Choose orbital research in the Research panel, then send kits up with Kit runs.`);if(!padOpen('lab'))b.m=null}
-  else if(m==='kits'){O.kits=O.kits||{};let n=0;for(const k of KITS)if(h[k]){O.kits[k]=(O.kits[k]||0)+h[k];LAUNCHED_K[k]=(LAUNCHED_K[k]||0)+h[k];n+=h[k]}showToast(`${n.toLocaleString()} Experiment kits reached orbit`)}
+  else if(m==='kits'){O.kits=O.kits||{};let n=0;for(const k of KITS)if(h[k]){O.kits[k]=(O.kits[k]||0)+h[k];LAUNCHED_K[k]=(LAUNCHED_K[k]||0)+h[k];n+=h[k]}showToast(`${fmtN(n)} Experiment kits reached orbit`)}
   else if(m==='ring'){ringUp();if(!padOpen('ring'))b.m=null}
   else if(m==='array'){S.arrLv=(S.arrLv||0)+1;burst(CX,CY,'#7fd7ff',50);sfx('fanfare');showBanner(`Deep Array · dish ${S.arrLv} of ${MISSIONS.array.max}`,`You can now see ${galSight()} links out from every moon you’ve visited on the galaxy map. The dish stays up through every ascension.`);if(!padOpen('array'))b.m=null}
   else if(m==='ark'){const n=padNeed('ark'),c={};let tot=0;for(const k in h){const v=(h[k]||0)-(n[k]||0);if(v>0){c[k]=v;tot+=v}}S.ark=S.ark||{};for(const k in c)S.ark[k]=(S.ark[k]||0)+c[k];S.arkN=(S.arkN||0)+1;
-    showBanner(`Seed Ark · module ${S.arkN} of ${MISSIONS.ark.max}`,`${tot.toLocaleString()} items of cargo wait in orbit. They land at your Core on the next moon.`);if(!padOpen('ark'))b.m=null}
+    showBanner(`Seed Ark · module ${S.arkN} of ${MISSIONS.ark.max}`,`${fmtN(tot)} items of cargo wait in orbit. They land at your Core on the next moon.`);if(!padOpen('ark'))b.m=null}
   else if(m==='swarm')swarmUp();
   save();
 }
@@ -744,7 +745,7 @@ function swarmUp(){const O=S.orb;O.swarm=(O.swarm||0)+1;const n=O.swarm;burst(CX
 function starMenu(){const have=S.starlight||0;if(!have&&!Object.keys(S.sl||{}).length&&!swarmN())return '';
   return `<div class="sec-label">Starlight · ${have} to spend</div><p style="font-size:14px">Earn one for every shell of 8 Dyson swarm nodes. Perks are permanent.</p><div class="ms-list">${Object.keys(STARLIGHT).map(k=>{const u=STARLIGHT[k],L=(S.sl&&S.sl[k])||0,mx=L>=u.max,c=L+1,ok=!mx&&have>=c;
     return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · level ${L}</h4><span class="st">${mx?'Maxed':c+' Starlight'}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${u.d}</div>${mx?'':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-sl="${k}">+1</button>`}</div></div>`}).join('')}</div>`}
-function heartReached(){if(isCamp()&&tqState()<2){tqStart(tqState()===0?1:2);return}heartReward()}
+function heartReached(){if(isCamp()){tqStart(tqState()===0?1:2);return}heartReward()}
 function heartReward(){S.relics=S.relics||[];S.boreWins=(S.boreWins||0)+1;
   if(!S.relics.includes('moonheart')){S.relics.push('moonheart');save();
     openModal(`<span class="eyebrow">Deep Core Bore</span><h1>The heart of the moon</h1><p>The Bore has reached the core. For getting there the first time, you earn a Relic no one else can give you:</p><div class="ms-list">${relicCard('moonheart','')}</div><p>Reaching the heart again on a later moon gives a Relic choice.</p><button class="btn primary" data-close>Wonderful</button>`)}
@@ -946,7 +947,7 @@ function rollReward(V,L,ts){
   if(ts&&ts[0]==='Huge')rw.push({k:'nova',n:2});
   return rw;
 }
-function rwText(rw){return rw.map(q=>q.k==='seeds'?`+${q.n} Starseeds`:q.k==='boost'?`+${q.n}% ${BOOSTS[q.b]} on this moon`:q.k==='seedpct'?`+${q.n}% Starseeds when you Ascend from this moon`:q.k==='ember'?`${q.n} Ember shards`:q.k==='goods'?`${q.n.toLocaleString()} ${ITEMS[q.t].n}`:q.k==='nova'?`${q.n} Nova shard${q.n===1?'':'s'}`:'a Relic choice').join(' · ')}
+function rwText(rw){return rw.map(q=>q.k==='seeds'?`+${q.n} Starseeds`:q.k==='boost'?`+${q.n}% ${BOOSTS[q.b]} on this moon`:q.k==='seedpct'?`+${q.n}% Starseeds when you Ascend from this moon`:q.k==='ember'?`${q.n} Ember shards`:q.k==='goods'?`${fmtN(q.n)} ${ITEMS[q.t].n}`:q.k==='nova'?`${q.n} Nova shard${q.n===1?'':'s'}`:'a Relic choice').join(' · ')}
 function grantReward(rw){
   for(const q of rw){
     if(q.k==='seeds'){S.asc.seeds=(S.asc.seeds||0)+q.n;S.asc.total=(S.asc.total||0)+q.n}
@@ -1038,7 +1039,7 @@ function boreTick(b,dt,sat){if(!megaSt('bore'))return;const G=S.mega.bore;G.ob=G
   b.ang+=dt*sat*megaSt('bore')}
 const BORE_USE={heavy:'Fusion cells (from stage 5)',magma:'Quantum chips (from stage 3)',he3:'Fusion cells'};
 function boreRow(b){const rs=boreRates();if(!rs.length)return '';const ob=(S.mega.bore&&S.mega.bore.ob)||{};
-  return `<div class="flow"><span class="lbl">Bringing up ${rs.map(([k,r])=>`${fmtRate(r)} ${ITEMS[k].s}/s`).join(' · ')}</span></div><div class="flow"><span class="lbl">Stored, up to ${BORE_CAP.toLocaleString()} each</span>${rs.map(([k])=>chip(k,(ob[k]||0).toLocaleString())).join('')}</div><p class="desc">What comes up waits here until a conveyor takes it, so you can leave the slots empty until you need them. Uses: ${rs.map(([k])=>`${ITEMS[k].n} → ${BORE_USE[k]}`).join('; ')}. Both parts go into Swarm nodes.</p>`}
+  return `<div class="flow"><span class="lbl">Bringing up ${rs.map(([k,r])=>`${fmtRate(r)} ${ITEMS[k].s}/s`).join(' · ')}</span></div><div class="flow"><span class="lbl">Stored, up to ${fmtN(BORE_CAP)} each</span>${rs.map(([k])=>chip(k,fmtN((ob[k]||0)))).join('')}</div><p class="desc">What comes up waits here until a conveyor takes it, so you can leave the slots empty until you need them. Uses: ${rs.map(([k])=>`${ITEMS[k].n} → ${BORE_USE[k]}`).join('; ')}. Both parts go into Swarm nodes.</p>`}
 function megaDone(k,st){const M=MEGA[k];
   if(st>=M.stages&&isCamp()&&voyN()>=1&&Math.random()<.5){const rn=runeGrant();setTimeout(()=>showToast('A rune turned up in the '+M.n+': '+getR(rn).n),2500)}
   if(k==='matrioshka'&&st>=M.stages){S.asc=S.asc||{};S.asc.fore=1}
@@ -1185,7 +1186,7 @@ function ascSeeds(){return Math.floor(hoardK()*echoMul()*(1+.5*voyN())*(1+.15*he
 function ascMenu(){
   const A=S.asc||{n:0,seeds:0};if(!canAscend()&&!A.n&&!lifeSeeds()&&!voyN())return '';
   return `<div class="sec-label">Ascension${A.n?' · '+A.n+' so far':''}</div>
-  <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px"><strong>${(A.seeds||0).toLocaleString()} Starseeds</strong>${voyN()?` and <strong>${((S.voy&&S.voy.charts)||0).toLocaleString()} Starchart${((S.voy&&S.voy.charts)||0)===1?'':'s'}</strong>`:''} to spend${S.relicPick?' · <strong>a Relic to choose</strong>':''}${canAscend()?' · ready to Ascend':''}</p><button class="btn${canAscend()||S.relicPick?' primary':''}" style="flex:none;padding:0 16px" data-ascopen>Open</button></div>`;
+  <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px"><strong>${fmtN((A.seeds||0))} Starseeds</strong>${voyN()?` and <strong>${fmtN(((S.voy&&S.voy.charts)||0))} Starchart${((S.voy&&S.voy.charts)||0)===1?'':'s'}</strong>`:''} to spend${S.relicPick?' · <strong>a Relic to choose</strong>':''}${canAscend()?' · ready to Ascend':''}</p><button class="btn${canAscend()||S.relicPick?' primary':''}" style="flex:none;padding:0 16px" data-ascopen>Open</button></div>`;
 }
 function crownMenu(){
   if(!(S.lat||0)&&!crownPts()&&!Object.keys(S.crown||{}).length)return '';
@@ -1202,11 +1203,11 @@ function showAscension(){
   const card=(title,eff,desc,right)=>`<div class="ms cur"><div class="ms-top"><h4>${title}</h4><span class="st">${eff}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${desc}</div>${right||''}</div></div>`;
   const sl=starMenu(),tb=[['ascend','Ascend'],['shop','Shop'],['relics','Relics']];if(sl)tb.push(['star','Starlight']);if(voyN()||isUnl('starship')||megaSt('starship')||late())tb.push(['voy','Voyage']);if(voyN()>=1)tb.push(['runes','Runes']);
   const head=`<div class="card-head"><h3>Ascension</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>${tabs('asc',tb)}`,t=TAB.asc;
-  let h=`<p><strong>${A.seeds.toLocaleString()} Starseeds</strong> to spend · ${T.toLocaleString()} earned in all · ${n} ascension${n===1?'':'s'}</p>
+  let h=`<p><strong>${fmtN(A.seeds)} Starseeds</strong> to spend · ${fmtN(T)} earned in all · ${n} ascension${n===1?'':'s'}</p>
   ${S.moon?`<p style="font-size:14px">This moon: <strong>${S.moon.n}</strong> (${moonWhere(S.moon)}). ${moonTraits({mods:modList(),bias:S.moon.bias,sp:S.moon.sp}).join(' ')} Starseeds ×${modSeedMul()} when you leave.</p>`:S.mod&&MODS[S.mod]?`<p style="font-size:14px">This moon: <strong>${MODS[S.mod].n}</strong>. ${MODS[S.mod].d} Starseeds ×${MODS[S.mod].seeds} when you leave.</p>`:''}
   <div class="actions"><button class="btn" data-galaxy>Galaxy map</button></div>
   <div class="sec-label">Always on</div><div class="ms-list">
-  ${card('Starseeds earned',T.toLocaleString()+' total',`Every Starseed you have ever earned keeps working for you, spent or not. Each tile holds more ore, and Fabricators and Uplinks get a growing chance to make or send one extra for free. The gains come fastest early and never stop. Now: <strong>+${Math.round(seedOreB()*100)}% ore</strong> and a <strong>${Math.round(seedDupB()*100)}% chance</strong> of an extra (past 100%, always one and sometimes two).`)}
+  ${card('Starseeds earned',fmtN(T)+' total',`Every Starseed you have ever earned keeps working for you, spent or not. Each tile holds more ore, and Fabricators and Uplinks get a growing chance to make or send one extra for free. The gains come fastest early and never stop. Now: <strong>+${Math.round(seedOreB()*100)}% ore</strong> and a <strong>${Math.round(seedDupB()*100)}% chance</strong> of an extra (past 100%, always one and sometimes two).`)}
   ${card('Ascensions',n+' so far',`Each ascension gives +1 Commander point and +20% Core power (${fmtW(coreKW())} now), a Relic to choose, and a bane to accept.`)}
   </div>`;
   if(S.relicPick)h+=`<div class="actions"><button class="btn primary" data-relicshow>Choose your Relic</button></div>`;
@@ -1224,14 +1225,14 @@ function showAscension(){
     if(k==='seedv'&&L)d+=` ${SEEDS.length} seed${SEEDS.length===1?'':'s'} on this moon.`;
     if(k==='core'&&L&&coreB()&&coreB().w<coreWant())d+=' <strong>Waiting:</strong> clear the tiles around the Core.';
     if(lock)d+=` Needs ${SS[u.req].n} first.`;
-    return card(`${u.n} · level ${L}`,u.eff(L),d,mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-ss="${k}">✦ ${c.toLocaleString()}</button>`)}).join('')}</div>`;
+    return card(`${u.n} · level ${L}`,u.eff(L),d,mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-ss="${k}">✦ ${fmtN(c)}</button>`)}).join('')}</div>`;
   }
   const hShop=h,g=ascSeeds();
   const mulTxt=[seedTierMul()>1?`×${seedTierMul().toFixed(2)} from tiers`:'',modSeedMul()!==1?`×${modSeedMul()} from this moon`:'',ringN()?`×${ringSeedMul().toFixed(2)} from the Halo Ring`:'',objMul()>1?`×${objMul().toFixed(2)} from objectives`:''].filter(Boolean).join(', ');
-  const asc=`<div class="sec-label">Ascend</div>`+(canAscend()?`<div class="ms cur"><div class="ms-unl">Leave this moon for a fresh one and bank <strong>${g.toLocaleString()} Starseed${g===1?'':'s'}</strong>.<br><b>You keep:</b> Starseeds and everything bought with them, Relics, Ember and Nova shards, Nova upgrades, your Commander and blueprints.<br><b>Left behind:</b> buildings, storage, research, Factory upgrades, petals and tiers.</div><div class="ms-unl" style="font-size:12.5px;opacity:.8">Starseeds grow with the square root of what’s in storage: ${(S.inv.aether||0).toLocaleString()} Aether + 3 × ${(S.inv.husk||0).toLocaleString()} husks${mulTxt?', '+mulTxt:''}. Husks are what Reactors leave behind; belt them to the Core.</div>
-  <button class="btn primary" data-ascend>Choose your next moon →</button></div>`:hasAether()?`<p class="guide">Ascension ${ascN()+1} needs at least <strong>${ascMin().toLocaleString()} Starseeds</strong>, and right now you’d get ${ascSeeds().toLocaleString()}. Store more Aether and husks, or climb more grid and furnace tiers.</p>`:'<p class="guide">Ascending trades the Aether in your storage for Starseeds and a fresh moon. Build a Refinery, keep some Aether in storage, and this is where you leave from.</p>');
+  const asc=`<div class="sec-label">Ascend</div>`+(canAscend()?`<div class="ms cur"><div class="ms-unl">Leave this moon for a fresh one and bank <strong>${fmtN(g)} Starseed${g===1?'':'s'}</strong>.<br><b>You keep:</b> Starseeds and everything bought with them, Relics, Ember and Nova shards, Nova upgrades, your Commander and blueprints.<br><b>Left behind:</b> buildings, storage, research, Factory upgrades, petals and tiers.</div><div class="ms-unl" style="font-size:12.5px;opacity:.8">Starseeds grow with the square root of what’s in storage: ${fmtN((S.inv.aether||0))} Aether + 3 × ${fmtN((S.inv.husk||0))} husks${mulTxt?', '+mulTxt:''}. Husks are what Reactors leave behind; belt them to the Core.</div>
+  <button class="btn primary" data-ascend>Choose your next moon →</button></div>`:hasAether()?`<p class="guide">Ascension ${ascN()+1} needs at least <strong>${fmtN(ascMin())} Starseeds</strong>, and right now you’d get ${fmtN(ascSeeds())}. Store more Aether and husks, or climb more grid and furnace tiers.</p>`:'<p class="guide">Ascending trades the Aether in your storage for Starseeds and a fresh moon. Build a Refinery, keep some Aether in storage, and this is where you leave from.</p>');
   {const k='<div class="sec-label">Always on</div>',x=hAsc.indexOf(k);h=hAsc.slice(0,x)+asc+hAsc.slice(x)}
-  openModal(head+(t==='runes'?runeTab():t==='voy'?voyTab():t==='shop'?`<p class="guide"><strong>${A.seeds.toLocaleString()} Starseeds</strong> to spend. Everything here is permanent.</p>`+hShop:t==='relics'?hRel:t==='star'?sl:h));
+  openModal(head+(t==='runes'?runeTab():t==='voy'?voyTab():t==='shop'?`<p class="guide"><strong>${fmtN(A.seeds)} Starseeds</strong> to spend. Everything here is permanent.</p>`+hShop:t==='relics'?hRel:t==='star'?sl:h));
 }
 function relicTitle(k){return `<span style="color:${RARITY[RELICS[k].r].col}">${RELICS[k].n}</span>`}
 // Three different Relics, weighted by rarity; challenge relics never come from here
@@ -1277,7 +1278,7 @@ function doAscend(mod){
     ss:S.ss||{},nup:S.nup||{},relics:S.relics||[],relicPick:S.relicPick||relicOffer(),mod,mods,moon,gal,past,irid:S.irid||0,voy:S.voy||null,starOffer:S.starOffer||null,arrLv:S.arrLv||0,starlight:S.starlight||0,sl:S.sl||{},boreWins:S.boreWins||0,banes:S.banes||[],banePick:baneOffer(),ach:S.ach||{},mkRep:S.mkRep||{},mkTot:S.mkTot||0,mkComm:S.mkComm||0,mkCommSkip:S.mkCommSkip||0,mkTimed:S.mkTimed||0,mkHuge:S.mkHuge||0,objAll:S.objAll||0};if(S.relicPick)d.relicExtra++;if(moon&&moon.sp==='anomaly')d.relicExtraR++;
   start(d);GALP=null;if(moon&&moon.sp==='derelict')placeWrecks();cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,'#d8b4ff',60);sfx('fanfare');
   const rn=isCamp()&&voyN()>=1?runeGrant():null;
-  setTimeout(()=>openModal(`<span class="eyebrow">Ascension ${S.asc.n}</span><h1>A new moon</h1>${rn?`<p>You found a rune: <strong>${runeName(rn)}</strong>. Wear it from Ascension → Runes.</p>`:''}<p>The foundry wakes on fresh ground. You brought <strong>+${got} Starseed${got===1?'':'s'}</strong> (${S.asc.seeds} banked)${arkN?`, ${arkN.toLocaleString()} items from your Seed Ark`:''}${inv.ember?`, ${inv.ember.toLocaleString()} Ember shards${ddRefund?` (${ddRefund.toLocaleString()} refunded from your Deep Drills)`:''}`:''}${inv.nova?`, ${inv.nova} Nova shard${inv.nova===1?'':'s'}`:''} and your Commander. Core power is now ${fmtW(coreKW())}${S.asc.n?' and you have +'+S.asc.n+' Commander point'+(S.asc.n===1?'':'s')+' from ascending':''}.</p>${moon?`<p>You land on <strong>${moon.n}</strong>. ${moonTraits({mods,bias:moon.bias,sp:moon.sp}).join(' ')}</p>`:mod?`<p>This moon: <strong>${MODS[mod].n}</strong>. ${MODS[mod].d}</p>`:''}<p>The tutorial is behind you: everything up to the main game is unlocked. Next up is <strong>${MS[TUT].n}</strong>.</p>${S.relicPick?'<button class="btn primary" data-relicshow>Choose your Relic</button>':'<button class="btn primary" data-close>Begin</button>'}`),500);
+  setTimeout(()=>openModal(`<span class="eyebrow">Ascension ${S.asc.n}</span><h1>A new moon</h1>${rn?`<p>You found a rune: <strong>${runeName(rn)}</strong>. Wear it from Ascension → Runes.</p>`:''}<p>The foundry wakes on fresh ground. You brought <strong>+${got} Starseed${got===1?'':'s'}</strong> (${S.asc.seeds} banked)${arkN?`, ${fmtN(arkN)} items from your Seed Ark`:''}${inv.ember?`, ${fmtN(inv.ember)} Ember shards${ddRefund?` (${fmtN(ddRefund)} refunded from your Deep Drills)`:''}`:''}${inv.nova?`, ${inv.nova} Nova shard${inv.nova===1?'':'s'}`:''} and your Commander. Core power is now ${fmtW(coreKW())}${S.asc.n?' and you have +'+S.asc.n+' Commander point'+(S.asc.n===1?'':'s')+' from ascending':''}.</p>${moon?`<p>You land on <strong>${moon.n}</strong>. ${moonTraits({mods,bias:moon.bias,sp:moon.sp}).join(' ')}</p>`:mod?`<p>This moon: <strong>${MODS[mod].n}</strong>. ${MODS[mod].d}</p>`:''}<p>The tutorial is behind you: everything up to the main game is unlocked. Next up is <strong>${MS[TUT].n}</strong>.</p>${S.relicPick?'<button class="btn primary" data-relicshow>Choose your Relic</button>':'<button class="btn primary" data-close>Begin</button>'}`),500);
 }
 
 
@@ -1339,17 +1340,17 @@ function helmMenu(){const v=S.voy||{charts:0},have=v.charts||0,brs=[...new Set(O
     return `<div class="ms cur"><div class="ms-top"><h4>${u.n}${u.max>1?' · level '+L+' of '+u.max:''}</h4><span class="st">${mx?(u.max>1?'Maxed':'Owned'):c+' chart'+(c===1?'':'s')}</span></div><div class="actions" style="align-items:center"><div class="ms-unl" style="flex:1">${u.d}</div>${mx?'':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 14px" data-helm="${k}">${u.max>1?'+1':'Buy'}</button>`}</div></div>`}).join('')}</div>`).join('')}
 function voyTab(){const v=S.voy||{},L=megaSt('starship'),st=curStar();
   let h=`<p class="guide">${voyN()?`Voyage ${voyN()}${st?`, on a <strong>${st.n}</strong>`:''}. `:''}A Voyage leaves this star for a new one and starts the whole game over: Starseeds, the Starseed shop, Nova, Commander and Starlight all reset. You keep your <strong>Relics</strong>, achievements and blueprints, and you’re paid <strong>Starcharts</strong> for the Helm. Every Voyage also adds +50% to all Starseeds you earn afterwards.</p>`;
-  if(canVoyage())h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship is ready</h4><span class="st">+${voyCharts()} Starcharts</span></div><div class="ms-unl">Starcharts come from every Starseed you’ve earned since the last Voyage (cube root): ${lifeSeeds().toLocaleString()} so far plus the ${ascSeeds().toLocaleString()} you’d get by Ascending from this moon now${starP('charts')>1?`, doubled for the ${curStar().n}`:''}, plus 1 for every ${IRID_PER_CHART.toLocaleString()} Iridium delivered to the Core (${iridCharts()} so far).</div><button class="btn primary" data-voyopen>Choose your road and launch →</button></div>`;
+  if(canVoyage())h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship is ready</h4><span class="st">+${voyCharts()} Starcharts</span></div><div class="ms-unl">Starcharts come from every Starseed you’ve earned since the last Voyage (cube root): ${fmtN(lifeSeeds())} so far plus the ${fmtN(ascSeeds())} you’d get by Ascending from this moon now${starP('charts')>1?`, doubled for the ${curStar().n}`:''}, plus 1 for every ${fmtN(IRID_PER_CHART)} Iridium delivered to the Core (${iridCharts()} so far).</div><button class="btn primary" data-voyopen>Choose your road and launch →</button></div>`;
   else if(ssLv('starship'))h+=`<div class="ms cur"><div class="ms-top"><h4>Build the Starship</h4><span class="st">${megaSt('starship')} of 5 stages</span></div><div class="ms-unl">${shipBuilt()?'Belt each stage’s materials into the Starship: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite. Each stage needs half as much again as the last.':'Place the Starship (5×5, in the build bar) and belt in its five stages: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
   else h+=`<div class="ms cur"><div class="ms-top"><h4>The Starship</h4><span class="st">${ascN()>=2?'Plans: 300,000 Starseeds':'Locked'}</span></div><div class="ms-unl">${ascN()>=2?'Buy the Starship plans in the Starseed shop (Shop tab, Voyage), then build it: a five-stage megaproject that ends in a launch.':'Opens from your second ascension, in the Starseed shop.'} A Voyage now would pay about ${voyCharts()} Starcharts.</div></div>`;
-  h+=`<p class="guide">Iridium delivered to the Core: <strong>${(S.irid||0).toLocaleString()}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (each costs more: the next needs ${iridNext()?iridNext().toLocaleString()+' more':'nothing, you’re at the limit of '+IRID_CHART_MAX}; up to ${IRID_CHART_MAX} per Voyage).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
+  h+=`<p class="guide">Iridium delivered to the Core: <strong>${fmtN((S.irid||0))}</strong>, worth ${iridCharts()} extra Starchart${iridCharts()===1?'':'s'} (each costs more: the next needs ${iridNext()?fmtN(iridNext())+' more':'nothing, you’re at the limit of '+IRID_CHART_MAX}; up to ${IRID_CHART_MAX} per Voyage).${hl('echoes')?` Echoes: ${echoN()} moon${echoN()===1?'':'s'} left this Voyage, ×${echoMul().toFixed(2)} machine speed and Starseeds.`:''}</p>`;
   if(voyN()||(v.charts||0))h+=helmMenu();
   return h}
 function roadSummary(){const rd=voyRoads(),ks=Object.keys(rd).filter(k=>PATHS[k]&&rd[k]);return ks.length?`So far you carry: <b>${ks.map(k=>PATHS[k].n+(rd[k]>1?' ×'+rd[k]:'')).join(', ')}</b>.`:''}
 function roadNext(k,n){if(n<2)return '';if(k==='float')return n>=4?' <b>Already at the floor: nothing can run below Crystal.</b> The rewards still double.':n===3?' <b style="color:#ff9a9a">Danger: taken three times, Crystal becomes the minimum. Every dig and craft takes 64 inputs and 3.4× the time for an item worth 8.</b>':' <b style="color:#ff9a9a">Danger: taken twice, Packed becomes the minimum. Every dig and craft takes 20 inputs and 2.25× the time for an item worth 4. Only try this with a lot of bonuses behind you.</b>';
   const p=roadPen();return ` <b style="color:#ff9a9a">Taken ${n} times: conveyors and drills at ${Math.round(Math.pow(1-.4*p,n)*100)}% speed, Uplinks at ${Math.round(Math.pow(1-.5*p,n)*100)}% for ${Math.round(Math.pow(1+2*p,n)*10)/10}× power, buildings ${Math.round(Math.pow(1+.5*p,n)*100)}% of the price.</b>`}
 function showStarPick(){
-  openModal(`<span class="eyebrow">Voyage ${voyN()+1}</span><h1>Choose your road</h1><p>You’ll arrive with <strong>${voyCharts()} Starcharts</strong> and start the whole game over on a new moon. Your Relics, achievements and blueprints come with you; everything else stays behind. Moons out here are sparser than home, so you’ll be mining asteroids before long.</p>
+  openModal(`<span class="eyebrow">Voyage ${voyN()+1}</span><h1>Choose your road</h1><p>You’ll arrive with <strong>${voyCharts()} Starcharts</strong> and start the whole game over on a new moon. Your Relics, Starlight perks, achievements and blueprints come with you; everything else stays behind. Moons out here are sparser than home, so you’ll be mining asteroids before long.</p>
   <div class="ms" style="border:1px solid #ff9a5a"><div class="ms-unl"><b>Choose carefully. Roads stack.</b> Every road you take stays with you for good: take each once and you live with both. Take the same road twice and its effects double up. ${roadSummary()}</div></div>
   <div class="ms-list">${Object.keys(PATHS).map(k=>{const P=PATHS[k],n=roadLv(k)+1;return `<div class="ms cur"><div class="ms-top"><h4><span style="color:${P.col}">●</span> ${P.n}${n>1?' '+['','','II','III','IV'][Math.min(4,n)]:''}</h4><span class="st">${P.hard?`Hard · ×${Math.pow(2,n)} rewards`:'Gentler'}</span></div><div class="ms-unl">${P.d}${roadNext(k,n)}</div><button class="btn${P.hard?'':' primary'}" data-voy="${k}">Set course</button></div>`}).join('')}</div>
   <div class="actions"><button class="btn" data-ascopen>Not yet</button></div>`)}
@@ -1360,7 +1361,7 @@ function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
   const d={v:1,wv:3,dd2:1,seed:(Math.random()*1e9|0),inv:startInv(),ms:TUT,prog:{},petals:0,gt:0,gavg:0,ft:0,favg:0,
     free:hl('crate')?{drill:4,smelter:4,fab:2}:{},relics:S.relics||[],relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,
     cmd:hl('command')?S.cmd||{}:{},cmdBank:hl('command')?(S.cmdBank||0)+constN(S.petals):0,cmdSpent:hl('command')?S.cmdSpent||0:0,
-    asc:{n:0,seeds:0,total:0},up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,ascHint:1},seen:{},bs:[],fromCode:1,ss,nup,ach:S.ach||{},
+    asc:{n:0,seeds:0,total:0},up:{belt:0,vein:0,night:0,haul:0},time:0,flags:{del:0,ascHint:1},seen:{},bs:[],fromCode:1,ss,nup,ach:S.ach||{},starlight:S.starlight||0,sl:S.sl||{},
     voy:{n:v.n+1,charts:(v.charts||0)+got,total:(v.total||0)+got,helm:H,path:k,roads:(()=>{const r=Object.assign({},voyRoads());r[k]=(r[k]||0)+1;return r})(),hist:[...(v.hist||[]),{path:v.path||v.star||'home',seeds:lifeSeeds()+ascSeeds()}]}};
   start(d);GALP=null;cam.x=CX;cam.y=CY;save();closeModal();burst(CX,CY,PATHS[k].col,80);sfx('fanfare');
   const rv=[runeGrant('r'),runeGrant('r')];
@@ -1583,11 +1584,11 @@ function dockStatus(b){const fl=(b.bar||[]).filter(g=>g.t>0).length;
   if(!a)return['warn','No asteroid in range · one passes every few minutes'];if(b.fuel<bargeFuel(b)&&!fl)return['warn','Needs carbon for fuel'];
   return[fl?'ok':'idle',`${fl} of ${bargeN()} barge${bargeN()>1?'s':''} out · ${a.n}`]}
 function dockRow(b){const a=dockAst(b),held=Object.keys(b.ob||{}).filter(k=>b.ob[k]>=1);
-  return `<div class="flow"><span class="lbl">Fuel ${b.fuel|0}/200 carbon (${b.deep?bargeFuel(b)*DEEP_FUEL+' a long-range run':bargeFuel(b)+' a trip'}) · ${bargeCap().toLocaleString()} ${['ore','dense items','packed items','crystal items'][b.dn|0]} per hold</span></div>${dockDirect(b)?'<p class="desc">This dock stands beyond the frontier, where conveyors can’t reach, so its hauls are lifted straight to the Core.</p>':''}${(b.bar||[]).map((g,i)=>`<div class="flow"><span class="lbl">Barge ${i+1}: ${g.t>0&&g.T?(g.a===-1?'long-range run':['flying out','mining','heading home'][bargePh(g)[0]])+' · back in '+fmtDur(bargeLeft(g)):'docked'}</span></div>`).join('')}${held.length?`<div class="flow"><span class="lbl">Unloading</span>${held.map(k=>chip(k,Math.floor(b.ob[k]).toLocaleString())).join('')}</div>`:''}${a?`<p class="desc">Target: <strong>${a.n}</strong>, ${AST_KINDS[a.kind].n.toLowerCase()}, ${Math.round(a.left/a.size*100)}% left, drifts away in ${fmtDur(a.exp-S.time)}.</p>`:''}`}
+  return `<div class="flow"><span class="lbl">Fuel ${b.fuel|0}/200 carbon (${b.deep?bargeFuel(b)*DEEP_FUEL+' a long-range run':bargeFuel(b)+' a trip'}) · ${fmtN(bargeCap())} ${['ore','dense items','packed items','crystal items'][b.dn|0]} per hold</span></div>${dockDirect(b)?'<p class="desc">This dock stands beyond the frontier, where conveyors can’t reach, so its hauls are lifted straight to the Core.</p>':''}${(b.bar||[]).map((g,i)=>`<div class="flow"><span class="lbl">Barge ${i+1}: ${g.t>0&&g.T?(g.a===-1?'long-range run':['flying out','mining','heading home'][bargePh(g)[0]])+' · back in '+fmtDur(bargeLeft(g)):'docked'}</span></div>`).join('')}${held.length?`<div class="flow"><span class="lbl">Unloading</span>${held.map(k=>chip(k,fmtN(Math.floor(b.ob[k])))).join('')}</div>`:''}${a?`<p class="desc">Target: <strong>${a.n}</strong>, ${AST_KINDS[a.kind].n.toLowerCase()}, ${Math.round(a.left/a.size*100)}% left, drifts away in ${fmtDur(a.exp-S.time)}.</p>`:''}`}
 // Iridium refits: spend Iridium from storage to improve every dock on this moon (they don't carry to the next one)
 function dockRefits(){const ir=Math.floor(S.inv.iridium||0);
-  return `<div class="sec-label">Iridium refits · every dock on this moon</div><p class="desc">You have ${ir.toLocaleString()} Iridium in storage. Refits stay with this moon.</p><div class="ms-list">${Object.keys(DOCK_UP).map(k=>{const u=DOCK_UP[k],L=dku(k),mx=L>=u.max,c=mx?0:u.cost(L);
-    return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · ${L}/${u.max}</h4>${mx?'<span class="st">Maxed</span>':''}</div><div class="ms-unl">${u.d}</div>${mx?'':`<div class="actions"><button class="btn${ir>=c?' primary':''}" data-dku="${k}">Refit · ${c.toLocaleString()} Iridium</button></div>`}</div>`}).join('')}</div>`}
+  return `<div class="sec-label">Iridium refits · every dock on this moon</div><p class="desc">You have ${fmtN(ir)} Iridium in storage. Refits stay with this moon.</p><div class="ms-list">${Object.keys(DOCK_UP).map(k=>{const u=DOCK_UP[k],L=dku(k),mx=L>=u.max,c=mx?0:u.cost(L);
+    return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · ${L}/${u.max}</h4>${mx?'<span class="st">Maxed</span>':''}</div><div class="ms-unl">${u.d}</div>${mx?'':`<div class="actions"><button class="btn${ir>=c?' primary':''}" data-dku="${k}">Refit · ${fmtN(c)} Iridium</button></div>`}</div>`}).join('')}</div>`}
 function dockCtrl(b){const as=astLiveList(),m=b.dn|0;
   return `<div class="sec-label">Asteroids in range · ${as.length}</div>${as.length?`<div class="ms-list">${as.map(a=>{const mx=AST_KINDS[a.kind].mix;return `<div class="ms${a.id===b.tg?' cur':''}"><div class="ms-top"><h4>${a.n} · ${AST_KINDS[a.kind].n}</h4><span class="st">${['N','E','S','W'][astDir(a)]} · ${a.d} AU · ${fmtN(a.left)} · ${Math.round(flyT(a,b))} s flying + ${mineT(a)} s mining</span></div><div class="ms-req">${Object.keys(mx).map(k=>`<span class="req"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${Math.round(mx[k]/Object.values(mx).reduce((p,q)=>p+q,0)*100)}%</span>`).join('')}</div>${a.id===b.tg?'':`<button class="btn" data-ast="${a.id}">Send barges here</button>`}</div>`}).join('')}</div>`:'<p class="desc">None right now. One passes every few minutes and stays for up to two hours.</p>'}
   <div class="sec-label">Long-range runs</div><p class="desc">Send this dock’s barges far past the asteroids instead: about ${Math.round(deepT(b)/60)} minutes of play a trip, ${DEEP_FUEL}× the fuel, and they come home with ${DEEP_HOLD}× a normal hold of mixed ore. No asteroid needed and it never runs out, but it’s slower than mining a nearby rock.</p><div class="actions"><button class="btn${b.deep?'':' primary'}" data-deep="${b.deep?0:1}">${b.deep?'Back to asteroids':'Start long-range runs'}</button></div>
@@ -1650,7 +1651,7 @@ function showGalaxy(selId){
     det=moonCard(n,go?(asc?`<button class="btn primary" data-gogo="${n.id}">Ascend to ${n.n}</button>`:'<div class="ms-unl"><i>In reach. You can travel here when you’re ready to Ascend.</i></div>'):`<div class="ms-unl"><i>${here?'You are here.':vis.has(n.id)?'Visited.':'Not in reach yet: travel to a moon next to it first.'}</i></div>`)}
   const perks=QUADS.map((Q,q)=>galQuad(q)?`${Q.n}: +${galQuad(q)}% ${Q.d}`:'').filter(Boolean);
   openModal(`<span class="eyebrow">${asc?'Ascension '+(ascN()+1):'Galaxy map'}</span><h1>${asc?'Choose your next moon':'The galaxy'}</h1>
-  <p style="font-size:14px">${asc?`You get <strong>${ascSeeds().toLocaleString()} Starseeds</strong> now. `:''}Travel to any moon next to one you’ve visited (gold rings). Moons farther out pay more Starseeds. Visit every moon of a band (Near, Mid, Far) in a quadrant for a permanent perk.</p>
+  <p style="font-size:14px">${asc?`You get <strong>${fmtN(ascSeeds())} Starseeds</strong> now. `:''}Travel to any moon next to one you’ve visited (gold rings). Moons farther out pay more Starseeds. Visit every moon of a band (Near, Mid, Far) in a quadrant for a permanent perk.</p>
   ${galSvg(selId)}<p style="font-size:12px;text-align:center;margin-top:-4px">${Object.keys(SPECIALS).map(k=>`<span style="color:${({derelict:'#e0b866',bazaar:'#72e3b2',anomaly:'#ff7ad9',storm:'#7fd7ff'})[k]}">●</span> ${SPECIALS[k].n}`).join(' &nbsp; ')}</p>${det}
   ${perks.length?`<p style="font-size:13px">Perks: ${perks.join(' · ')}</p>`:''}
   <div class="sec-label">In reach · ${reach.length}</div><div class="ms-list">${reach.length?reach.map(id=>moonCard(N[id],asc?`<button class="btn${id===selId?' primary':''}" data-gogo="${id}">Go</button>`:'')).join(''):`<div class="ms cur"><div class="ms-top"><h4>Every moon charted</h4></div><div class="ms-unl">You’ve been everywhere. Pick a moon of your own instead.</div>${asc?'<button class="btn primary" data-moonpick>Choose a moon</button>':''}</div>`}</div>
@@ -1693,7 +1694,7 @@ function showTitle(){
   <div class="actions"><button class="btn primary" data-mm="cont">Continue · ${slotLabel(CUR)}</button></div>
   <div class="sec-label">Main game</div><div class="ms-list">${SLOT_KEYS.map((k,i)=>{const d=readSlot(k);return row(`Slot ${i+1}${k===CUR?' · current':''}`,'',slotSummary(d),(d?`<button class="btn${k===CUR?'':' primary'}" data-slot="${i}">Play</button>`:'')+`<button class="btn${d?' danger':' primary'}" data-slotnew="${i}">${d?'New game':'Start'}</button>`)}).join('')}</div>
   ${evOn()&&testerOK()?`<div class="sec-label">🎃 Event · ${EV.n} · testers</div><div class="ms-list">${row('Defend the candy box',`Best wave ${META.dfBest||0} · ${META.candy||0} Candy`,'A floating island in a thunderstorm. Mine candy geysers, bridge out across the sky, and hold off skeletons, bats, ghosts and worse with sun towers. Your Commander levels make your commander stronger here.',`<button class="btn primary" data-mm="defense">Play</button>`)}</div>`:''}
-  <div class="sec-label">Daily moon · ${T.date}</div><div class="ms-list">${row(MODS[T.mod].n,best?'Best '+Math.floor(best).toLocaleString():'No score yet',`Everyone gets the same moon today. Start at the main game and score as much as you can in ${DAILY_LEN/60} minutes of play. Everything delivered to the Core scores its ore value, with a bonus for parts deep in the recipe tree; petals and Lattice cores launched score double; and every upgrade, research and tier you buy scores what it cost. ${MODS[T.mod].d}${dToday?` In progress: ${Math.floor(dd.dscore||0).toLocaleString()} points, ${fmtClock(Math.max(0,DAILY_LEN-(dd.time||0)))} left.`:''}`,`<button class="btn primary" data-daily>${dToday?'Continue':'Play today’s moon'}</button>${LB_URL?`<button class="btn" data-lb="${T.date}">Leaderboard</button>`:''}`)}</div>
+  <div class="sec-label">Daily moon · ${T.date}</div><div class="ms-list">${row(MODS[T.mod].n,best?'Best '+fmtN(Math.floor(best)):'No score yet',`Everyone gets the same moon today. Start at the main game and score as much as you can in ${DAILY_LEN/60} minutes of play. Everything delivered to the Core scores its ore value, with a bonus for parts deep in the recipe tree; petals and Lattice cores launched score double; and every upgrade, research and tier you buy scores what it cost. ${MODS[T.mod].d}${dToday?` In progress: ${fmtN(Math.floor(dd.dscore||0))} points, ${fmtClock(Math.max(0,DAILY_LEN-(dd.time||0)))} left.`:''}`,`<button class="btn primary" data-daily>${dToday?'Continue':'Play today’s moon'}</button>${LB_URL?`<button class="btn" data-lb="${T.date}">Leaderboard</button>`:''}`)}</div>
   <div class="sec-label">Challenges</div><p style="font-size:14px">Start from the tutorial with no bonuses and reach the goal under one rule. The first win in each earns that challenge’s own Legendary Relic, which works in every main game.</p><div class="ms-list">${Object.keys(CHALLENGES).map(id=>{const c=CHALLENGES[id],m=META.ch[id],cur=cd&&cd.ch===id;
     const sig=Object.keys(RELICS).find(k=>RELICS[k].sig===id);
     return row(c.n,m&&m.done?`Won${m.best?' · best '+fmtClock(m.best):''}`:cur?'In progress':'',c.d+` <strong>Goal:</strong> ${chGoalText(c)} Reward: <span style="color:${RARITY.l.col}">${RELICS[sig].n}</span> (${relicText(sig).replace(/\.$/,'').toLowerCase()})${m&&m.done?' ✓':''}.`,`<button class="btn${cur?' primary':''}" data-chal="${id}">${cur?'Continue':'Start'}</button>`)}).join('')}</div>
@@ -1721,9 +1722,9 @@ function lbCid(){if(!META.cid){const a='abcdefghijklmnopqrstuvwxyz0123456789';le
 function lbPosted(day){return (META.lbSent||{})[day]}
 function lbSection(){if(!LB_URL||S.mode!=='daily'||!S.daily)return '';const day=S.daily,pz=dPrize(day),sent=lbPosted(day);
   const see=`<button class="btn" data-lb="${day}">See the board</button>`;
-  if(sent!=null)return `<div class="sec-label">Leaderboard</div><p>Posted <strong>${sent.toLocaleString()}</strong> points as <strong>${escHtml(META.lbName||'')}</strong>.</p><div class="actions">${see}</div>`;
+  if(sent!=null)return `<div class="sec-label">Leaderboard</div><p>Posted <strong>${fmtN(sent)}</strong> points as <strong>${escHtml(META.lbName||'')}</strong>.</p><div class="actions">${see}</div>`;
   if(pz==null)return `<div class="sec-label">Leaderboard</div><p>Finish this run to post your score.</p><div class="actions">${see}</div>`;
-  return `<div class="sec-label">Leaderboard</div><p>Post your first attempt, <strong>${pz.toLocaleString()}</strong> points, to today’s public board.</p>
+  return `<div class="sec-label">Leaderboard</div><p>Post your first attempt, <strong>${fmtN(pz)}</strong> points, to today’s public board.</p>
   <div class="seg"><input id="lbName" maxlength="16" autocomplete="nickname" placeholder="Your name" aria-label="Name on the leaderboard" value="${escHtml(META.lbName||'')}" style="flex:2;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--text);padding:0 12px;font:inherit"></div>
   <div class="actions"><button class="btn primary" data-lbpost>Post score</button>${see}</div>`}
 let lbBusy=false;
@@ -1739,8 +1740,8 @@ async function showBoard(day){const today=dailyToday().date;
   const head=`<div class="card-head"><h3>Daily moon · ${day}</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div><div class="seg"><button data-lb="${dayShift(today,-1)}" class="${day!==today?'on':''}">Yesterday</button><button data-lb="${today}" class="${day===today?'on':''}">Today</button></div>`;
   openModal(head+'<p>Loading the board…</p>');
   try{const r=await fetch(`${LB_URL.replace(/\/$/,'')}/daily/${day}?cid=${lbCid()}`),j=await r.json();
-    const me=j.me,rows=(j.top||[]).map((e,i)=>`<div class="flow" style="justify-content:space-between${me&&me.rank===i+1?';font-weight:700':''}"><span class="lbl">${i+1}. ${escHtml(e.name)}</span><span class="st">${Number(e.score).toLocaleString()}</span></div>`).join('');
-    openModal(head+`<p>${j.total?`${j.total.toLocaleString()} player${j.total===1?'':'s'} posted a score.`:'No scores yet. Be the first.'}${me?` You’re <strong>#${me.rank}</strong> with ${Number(me.score).toLocaleString()}.`:''}</p>${rows?`<div class="ms cur">${rows}</div>`:''}<p class="desc">Each player’s first attempt of the day counts.</p>`)}
+    const me=j.me,rows=(j.top||[]).map((e,i)=>`<div class="flow" style="justify-content:space-between${me&&me.rank===i+1?';font-weight:700':''}"><span class="lbl">${i+1}. ${escHtml(e.name)}</span><span class="st">${fmtN(Number(e.score))}</span></div>`).join('');
+    openModal(head+`<p>${j.total?`${fmtN(j.total)} player${j.total===1?'':'s'} posted a score.`:'No scores yet. Be the first.'}${me?` You’re <strong>#${me.rank}</strong> with ${fmtN(Number(me.score))}.`:''}</p>${rows?`<div class="ms cur">${rows}</div>`:''}<p class="desc">Each player’s first attempt of the day counts.</p>`)}
   catch(_){openModal(head+'<p>Couldn’t reach the leaderboard. Check your connection and try again.</p>')}}
 // ---------- daily moon rewards: claimed once per day, tiers stack; replaying only adds tiers not yet reached ----------
 const DTIERS=[{at:0,n:'Played',h:1},{at:100000,n:'100k points',h:1},{at:250000,n:'250k points',h:1,nova:1},{at:500000,n:'500k points',relic:1},{at:1000000,n:'1M points',relic:'rare'}];
@@ -1756,7 +1757,7 @@ function showDailyEnd(auto){
   const sc=Math.floor(S.dscore||0),pz=dPrize(S.daily),ps=pz==null?sc:pz,t=dTierOf(ps),cl=dClaimed(S.daily),slots=campSlots(),fresh=cl<0&&pz!=null;
   if(!dSend||!slots.some(q=>q.k===dSend))dSend=(slots.find(q=>q.k===META.lastCamp)||slots[0]||{}).k||null;
   const rows=DTIERS.map((q,i)=>`<div class="ms ${cl>=0&&i<=t?'done':i<=t?'cur':'future'}"><div class="ms-top"><h4>${q.n}</h4><span class="st">${cl>=0&&i<=t?'Claimed':i<=t?'Ready':'Not reached'}</span></div><div class="ms-unl">${dTierText(q)}</div></div>`).join('');
-  openModal(`<span class="eyebrow">Daily moon · ${S.daily}</span><h1>${auto?'Time’s up':'Run finished'}</h1><p>You scored <strong>${sc.toLocaleString()}</strong> points${S.dsrc?`: ${Math.floor(S.dsrc.d||0).toLocaleString()} from deliveries, ${Math.floor(S.dsrc.l||0).toLocaleString()} from launches and ${Math.floor(S.dsrc.u||0).toLocaleString()} from upgrades, research and tiers`:''}. Today’s best: ${Math.floor(META.daily[S.daily]||0).toLocaleString()}.</p>${pz!=null&&pz!==sc?`<p>Today’s prize is set by your first attempt: <strong>${pz.toLocaleString()}</strong> points. Later runs are practice.</p>`:''}
+  openModal(`<span class="eyebrow">Daily moon · ${S.daily}</span><h1>${auto?'Time’s up':'Run finished'}</h1><p>You scored <strong>${fmtN(sc)}</strong> points${S.dsrc?`: ${fmtN(Math.floor(S.dsrc.d||0))} from deliveries, ${fmtN(Math.floor(S.dsrc.l||0))} from launches and ${fmtN(Math.floor(S.dsrc.u||0))} from upgrades, research and tiers`:''}. Today’s best: ${fmtN(Math.floor(META.daily[S.daily]||0))}.</p>${pz!=null&&pz!==sc?`<p>Today’s prize is set by your first attempt: <strong>${fmtN(pz)}</strong> points. Later runs are practice.</p>`:''}
   ${lbSection()}<div class="sec-label">Rewards · first attempt each day, every tier it reaches</div><div class="ms-list">${rows}</div>
   ${fresh?(slots.length?`<div class="sec-label">Send rewards to</div><div class="seg">${slots.map(q=>`<button data-dsend="${q.k}" class="${dSend===q.k?'on':''}">Slot ${q.i+1}</button>`).join('')}</div><p style="font-size:13px">${escHtml(slotSummary(slots.find(q=>q.k===dSend).d))}</p><div class="actions"><button class="btn primary" data-dclaim>Claim rewards</button></div>`:'<p>Start a main game in a save slot to receive rewards. They’ll wait here for today.</p>'):cl>=0?'<p>Today’s prize is claimed. Come back tomorrow for a new moon.</p>':'<p>Finish this run to lock in today’s prize.</p>'}
   <div class="actions"><button class="btn" data-close>Keep building</button><button class="btn" data-mm="title">Main menu</button></div>`);
@@ -1775,11 +1776,11 @@ function claimDaily(){
   try{localStorage.setItem(dSend,JSON.stringify(d))}catch(_){showToast('Could not save the rewards');return}
   META.dclaim=META.dclaim||{};META.dclaim[S.daily]=t;const ks=Object.keys(META.dclaim).sort();while(ks.length>30)delete META.dclaim[ks.shift()];saveMeta();
   const slot=SLOT_KEYS.indexOf(dSend)+1,keys=ITEM_ORDER.filter(k=>got[k]);burst(CX,CY,'#f3c25a',50);sfx('fanfare');
-  openModal(`<span class="eyebrow">Daily moon · rewards</span><h1>Sent to Slot ${slot}</h1>${h?`<p>${h} hour${h===1?'':'s'} of offline production at ${Math.round(e*100)}%:</p>`:''}<div class="ms-req">${keys.map(k=>`<span class="req done"><img src="${ICON[k]}" alt="${ITEMS[k].n}">+${got[k].toLocaleString()}</span>`).join('')||(h?'<span class="req">That save wasn’t delivering anything yet.</span>':'')}</div>
-  ${pl>0?`<p>+${pl.toLocaleString()} sail petals launched.</p>`:''}${ll>0?`<p>+${ll.toLocaleString()} Lattice cores launched.</p>`:''}${rel+relR?`<p><strong>${rel+relR} Relic choice${rel+relR===1?'':'s'}</strong>${relR?` (${relR} Rare or better)`:''} waiting the next time you open Slot ${slot}.</p>`:''}
+  openModal(`<span class="eyebrow">Daily moon · rewards</span><h1>Sent to Slot ${slot}</h1>${h?`<p>${h} hour${h===1?'':'s'} of offline production at ${Math.round(e*100)}%:</p>`:''}<div class="ms-req">${keys.map(k=>`<span class="req done"><img src="${ICON[k]}" alt="${ITEMS[k].n}">+${fmtN(got[k])}</span>`).join('')||(h?'<span class="req">That save wasn’t delivering anything yet.</span>':'')}</div>
+  ${pl>0?`<p>+${fmtN(pl)} sail petals launched.</p>`:''}${ll>0?`<p>+${fmtN(ll)} Lattice cores launched.</p>`:''}${rel+relR?`<p><strong>${rel+relR} Relic choice${rel+relR===1?'':'s'}</strong>${relR?` (${relR} Rare or better)`:''} waiting the next time you open Slot ${slot}.</p>`:''}
   <div class="actions"><button class="btn primary" data-slot="${slot-1}">Open Slot ${slot}</button><button class="btn" data-close>Stay here</button></div>`);
 }
-function chGoalText(c){return c.goal==='every'?`Deliver ${EVERY_N.toLocaleString()} of every item up to Aether to the Core (${EVERY_ITEMS.length} kinds, raw ore included).`:'Refine your first Aether.'}
+function chGoalText(c){return c.goal==='every'?`Deliver ${fmtN(EVERY_N)} of every item up to Aether to the Core (${EVERY_ITEMS.length} kinds, raw ore included).`:'Refine your first Aether.'}
 function everyDone(){let n=0;for(const k of EVERY_ITEMS)if(((S.chd||{})[k]||0)>=EVERY_N)n++;return n}
 function chGoalDone(){const c=chal();if(!c)return false;return c.goal==='every'?everyDone()>=EVERY_ITEMS.length:(S.refined||0)>=1}
 function chProgress(){const c=chal();return c.goal==='every'?`${everyDone()}/${EVERY_ITEMS.length}`:`Aether ${Math.min(1,S.refined||0)}/1`}
@@ -1788,7 +1789,7 @@ function showChGoal(){const c=chal();if(!c)return;const d=S.chd||{};
 function showChReward(){const c=chal(),o=S.chOffer;if(!c||!o)return;
   openModal(`<span class="eyebrow">Challenge won · ${c.n}</span><h1>Choose your reward</h1><p>Signed in ${fmtClock(S.time)}. Pick one Relic. It works in every main game, in every slot.</p><div class="ms-list">${o.map(k=>relicCard(k,`<button class="btn primary" style="flex:none;padding:0 16px" data-creward="${k}">Take</button>`)).join('')}</div>`)}
 function runLabel(){
-  if(S.mode==='daily')return S.dEnd?`Daily · final ${Math.floor(S.dscore||0).toLocaleString()}`:`Daily · ${fmtClock(DAILY_LEN-S.time)} · ${Math.floor(S.dscore||0).toLocaleString()} pts`;
+  if(S.mode==='daily')return S.dEnd?`Daily · final ${fmtN(Math.floor(S.dscore||0))}`:`Daily · ${fmtClock(DAILY_LEN-S.time)} · ${fmtN(Math.floor(S.dscore||0))} pts`;
   const c=chal();if(c)return c.n+(S.chWon?' · won':S.chFail?' · out of time':' · '+chProgress()+(c.limit?' · '+fmtClock(c.limit-S.time):''));
   return '';
 }
@@ -2199,6 +2200,15 @@ function drawItem(g,t,r){
       g.beginPath();g.moveTo(-r*.22,-r*.85);g.lineTo(r*.22,-r*.85);g.lineTo(r*.22,-r*.3);g.lineTo(r*.75,r*.7);g.quadraticCurveTo(r*.78,r*.85,r*.6,r*.85);g.lineTo(-r*.6,r*.85);g.quadraticCurveTo(-r*.78,r*.85,-r*.75,r*.7);g.lineTo(-r*.22,-r*.3);g.closePath();g.fillStyle='rgba(220,230,255,.35)';g.fill();g.stroke();
       g.save();g.clip();g.fillStyle=col[0];g.fillRect(-r,r*.12,r*2,r);g.fillStyle=col[1];g.beginPath();g.arc(-r*.15,r*.45,r*.09,0,7);g.arc(r*.2,r*.6,r*.06,0,7);g.fill();g.restore();
       g.fillStyle='#d4dae8';g.fillRect(-r*.3,-r*.95,r*.6,r*.16);break;}
+    case 'shell':{// an artillery shell, standing on its base: brass case, red driving band, steel ogive nose
+      g.save();g.rotate(-.5);
+      const cs=g.createLinearGradient(-r*.36,0,r*.36,0);cs.addColorStop(0,'#8a5a1c');cs.addColorStop(.45,'#f3c25a');cs.addColorStop(1,'#7a4a14');
+      rr(g,-r*.34,-r*.05,r*.68,r*.9,r*.08);g.fillStyle=cs;g.fill();g.stroke();
+      g.fillStyle='#5a3a10';g.fillRect(-r*.38,r*.72,r*.76,r*.14);g.strokeRect(-r*.38,r*.72,r*.76,r*.14);
+      const ns=g.createLinearGradient(-r*.34,0,r*.34,0);ns.addColorStop(0,'#4a5266');ns.addColorStop(.45,'#c9d1e4');ns.addColorStop(1,'#3e4456');
+      g.beginPath();g.moveTo(-r*.34,-r*.05);g.lineTo(-r*.34,-r*.32);g.quadraticCurveTo(-r*.3,-r*.8,0,-r*.98);g.quadraticCurveTo(r*.3,-r*.8,r*.34,-r*.32);g.lineTo(r*.34,-r*.05);g.closePath();g.fillStyle=ns;g.fill();g.stroke();
+      g.fillStyle='#d94a4a';g.fillRect(-r*.36,-r*.16,r*.72,r*.13);g.strokeRect(-r*.36,-r*.16,r*.72,r*.13);
+      g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-r*.2,r*.05,r*.08,r*.6);g.restore();break;}
     case 'petal':{
       const gr=g.createLinearGradient(0,-r,0,r);gr.addColorStop(0,'#fff4c4');gr.addColorStop(.5,'#f3c25a');gr.addColorStop(1,'#b97a17');
       g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(r*.98,0,0,r);g.quadraticCurveTo(-r*.98,0,0,-r);g.fillStyle=gr;g.fill();g.stroke();
@@ -2259,7 +2269,8 @@ function drawRocket(g,cx,top,h,outline){
 // ================= painted art =================
 // Painted sprites are the building's body; the code still draws everything that moves or tells you something:
 // ports, recipes, progress, heat, fuel, charge, stages. "Classic" in Settings switches back to the drawn shapes.
-let ARTON=true;try{ARTON=localStorage.getItem('halo-foundry-art')!=='classic'}catch(_){}
+// Classic (drawn) art is the default; the painted sprites are an option in Settings → Art
+let ARTON=false;try{ARTON=localStorage.getItem('halo-foundry-art')==='painted'}catch(_){}
 function setArt(on){ARTON=!!on;try{localStorage.setItem('halo-foundry-art',on?'painted':'classic')}catch(_){}CHUNKS.clear();makeBuildingIcons();if(S)buildDock()}
 const okImg=im=>im&&im.complete&&im.naturalWidth>0;
 function artImg(b){if(!ARTON)return null;let im;
@@ -2818,7 +2829,7 @@ let DPR=1,VW=0,VH=0;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=window.innerWidth;VH=window.innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px'}
 const w2sx=x=>(x-cam.x)*cam.z+VW/2,w2sy=y=>(y-cam.y)*cam.z+VH/2;
 const s2wx=x=>(x-VW/2)/cam.z+cam.x,s2wy=y=>(y-VH/2)/cam.z+cam.y;
-const ITEM_TINT={iridium:'#c8d4f0',heavy:'#7a8296',magma:'#ff7a3a',he3:'#9fe8ff',quantum:'#ff7ad9',fusion:'#ffd27a',wafer:'#a7b0ee',film:'#3d66d0',composite:'#aab4cc',coil:'#e88a55',photonic:'#9fe8ff',lattice:'#c99bff',ferrite:'#e07a40',cuprite:'#3cc49c',silica:'#c8c0ea',carbon:'#8d7fc8',iron:'#b8c0d6',copper:'#e88a55',glass:'#9fdcf0',gear:'#a3abc0',wire:'#ec9a5e',circuit:'#3aa070',steel:'#7d88a6',lens:'#7fd6ea',motor:'#f08a3c',prism:'#ffd66e',petal:'#f3c25a',frame:'#8a94b0',processor:'#6fe0c0',servo:'#e08a3c',aether:'#c99bff',ember:'#ff6a3d',nova:'#e0c8ff',husk:'#6a5e7c',voidstone:'#6a4cd8',starsand:'#e0b866',rare:'#7ff0d0',slag:'#6a5e66',voidglass:'#8a6bff',slagcrete:'#8a8494',magnet:'#e04848',voidlens:'#a88bff',voidcell:'#8a6bff',gyro:'#f3c25a',hull:'#b8c0d6',guidance:'#72e3b2',kitf:'#ff6a6a',kitv:'#9a6bff',kits:'#f3c25a'};
+const ITEM_TINT={shell:'#d9a84a',iridium:'#c8d4f0',heavy:'#7a8296',magma:'#ff7a3a',he3:'#9fe8ff',quantum:'#ff7ad9',fusion:'#ffd27a',wafer:'#a7b0ee',film:'#3d66d0',composite:'#aab4cc',coil:'#e88a55',photonic:'#9fe8ff',lattice:'#c99bff',ferrite:'#e07a40',cuprite:'#3cc49c',silica:'#c8c0ea',carbon:'#8d7fc8',iron:'#b8c0d6',copper:'#e88a55',glass:'#9fdcf0',gear:'#a3abc0',wire:'#ec9a5e',circuit:'#3aa070',steel:'#7d88a6',lens:'#7fd6ea',motor:'#f08a3c',prism:'#ffd66e',petal:'#f3c25a',frame:'#8a94b0',processor:'#6fe0c0',servo:'#e08a3c',aether:'#c99bff',ember:'#ff6a3d',nova:'#e0c8ff',husk:'#6a5e7c',voidstone:'#6a4cd8',starsand:'#e0b866',rare:'#7ff0d0',slag:'#6a5e66',voidglass:'#8a6bff',slagcrete:'#8a8494',magnet:'#e04848',voidlens:'#a88bff',voidcell:'#8a6bff',gyro:'#f3c25a',hull:'#b8c0d6',guidance:'#72e3b2',kitf:'#ff6a6a',kitv:'#9a6bff',kits:'#f3c25a'};
 const glowCache={},DISCO=['#ffd77a','#ff9fd0','#9fe8ff','#ffffff','#c7b2ff'];
 function glowSpr(col){
   if(glowCache[col])return glowCache[col];
@@ -2932,7 +2943,7 @@ function render(rdt){
 // the frame-rate readout, top left under the power and grid boxes
 let perfY=0,perfYT=0;
 function drawPerf(g){const now=performance.now();if(now-perfYT>1000){perfYT=now;perfY=8;for(const id of ['powerBox','ladBox']){const e=document.getElementById(id);if(e&&!e.hidden&&e.offsetParent)perfY=Math.max(perfY,e.getBoundingClientRect().bottom+8)}}
-  const t=`${Math.round(PERF.fps)} fps · sim ${PERF.sim.toFixed(1)} ms · draw ${PERF.ren.toFixed(1)} ms · ${PARTS.length} sparks · ${S.bs.size.toLocaleString()} building${S.bs.size===1?'':'s'}`;
+  const t=`${Math.round(PERF.fps)} fps · sim ${PERF.sim.toFixed(1)} ms · draw ${PERF.ren.toFixed(1)} ms · ${PARTS.length} sparks · ${fmtN(S.bs.size)} building${S.bs.size===1?'':'s'}`;
   g.font=`600 12px ${fontF()}`;const w=g.measureText(t).width+16,y=perfY;g.fillStyle='rgba(12,10,24,.72)';rr(g,8,y,w,22,8);g.fill();
   g.fillStyle=PERF.fps<40?'#ff9a8a':PERF.fps<55?'#f3c25a':'#9ff0c8';g.textBaseline='middle';g.textAlign='left';g.fillText(t,16,y+11)}
 function burst(x,y,c,n){n=Math.min(n,PART_HARD-PARTS.length);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1+Math.random()*3;PARTS.push({k:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.9+Math.random()*.6,max:1.5,c})}}
@@ -2977,11 +2988,11 @@ function showHalo(sel){
   const ms=haloMoons();if(sel==null)sel=ms.length-1;const m=ms[sel];
   const tot=ms.reduce((t,x)=>t+(x.petals||0),0),totL=ms.reduce((t,x)=>t+(x.lat||0),0);
   const info=m.unknown?`<div class="ms"><div class="ms-top"><h4>${m.n}</h4><span class="st">Ascension ${m.asc+1}</span></div><div class="ms-unl">You left this moon before the halo kept records, so its petals aren’t shown. Their power still counted while you were there.</div></div>`
-   :`<div class="ms cur"><div class="ms-top"><h4>${m.n}${m.here?' · you are here':''}</h4><span class="st">${m.here?'Now':'Left at ascension '+(m.asc+1)}</span></div><div class="ms-unl">${(m.petals||0).toLocaleString()} sail petals · ${(m.lat||0).toLocaleString()} Lattice cores${m.ring?` · ${m.ring} of 12 Halo Ring segments`:''}${m.swarm?` · ${m.swarm} swarm nodes`:''}${!m.here&&m.seeds?` · earned ${m.seeds.toLocaleString()} Starseeds`:''}</div>${m.here?'<div class="ms-unl" style="font-size:12.5px;opacity:.8">These power your factory now. The swarms you left behind still turn toward their own moons.</div>':''}</div>`;
+   :`<div class="ms cur"><div class="ms-top"><h4>${m.n}${m.here?' · you are here':''}</h4><span class="st">${m.here?'Now':'Left at ascension '+(m.asc+1)}</span></div><div class="ms-unl">${fmtN((m.petals||0))} sail petals · ${fmtN((m.lat||0))} Lattice cores${m.ring?` · ${m.ring} of 12 Halo Ring segments`:''}${m.swarm?` · ${m.swarm} swarm nodes`:''}${!m.here&&m.seeds?` · earned ${fmtN(m.seeds)} Starseeds`:''}</div>${m.here?'<div class="ms-unl" style="font-size:12.5px;opacity:.8">These power your factory now. The swarms you left behind still turn toward their own moons.</div>':''}</div>`;
   openModal(`<div class="card-head"><h3>The halo</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>
   <p class="guide">Every moon you’ve built on circles the same star, and everything you launched is still up there, turned toward the moon that sent it. Tap a moon.</p>
   <canvas id="haloCv" width="680" height="680" style="width:100%;max-width:400px;aspect-ratio:1/1;display:block;margin:0 auto;touch-action:manipulation"></canvas>
-  <p style="font-size:12.5px;text-align:center;opacity:.8;margin:2px 0 8px">${tot.toLocaleString()} petals and ${totL.toLocaleString()} Lattice cores across ${ms.length} moon${ms.length===1?'':'s'}</p>
+  <p style="font-size:12.5px;text-align:center;opacity:.8;margin:2px 0 8px">${fmtN(tot)} petals and ${fmtN(totL)} Lattice cores across ${ms.length} moon${ms.length===1?'':'s'}</p>
   ${info}
   <div class="actions"><button class="btn" data-prog>Progress</button>${isCamp()&&ascN()?'<button class="btn" data-galaxy>Galaxy map</button>':''}</div>`);
   HALO={ms,sel,t0:performance.now()};const cv=$('#haloCv');
@@ -3111,7 +3122,7 @@ function smeltRate(b,ore){return (b?1/TT[b.dn|0]:1)/voyTime()*gridMul()*(B[b.t].
 function fmtRate(v){return v>=100?Math.round(v).toString():v>=10?v.toFixed(1):v.toFixed(2)}
 function rateLine(ins,outs,note){return `<div class="flow"><span class="lbl">Per second</span>${ins.map(([k,v])=>chip(k,fmtRate(v))).join('')}<span class="arrow">→</span>${outs.map(([k,v])=>chip(k,fmtRate(v))).join('')}${note?`<span class="lbl">${note}</span>`:''}</div>`}
 function rateNote(){const p=PW.sat<.999?` · ${Math.round(PW.sat*100)}% power now`:'';return 'at full power'+p}
-function chip(t,n,cls){return `<span class="${cls||'chip'}"><img src="${ICON[t]}" alt="${ITEMS[t].n}" title="${ITEMS[t].n}">${n}</span>`}
+function chip(t,n,cls){return `<span class="${cls||'chip'}"><img src="${ICON[t]}" alt="${ITEMS[t].n}" title="${ITEMS[t].n}${typeof n==='number'&&n>=1000?': '+Math.floor(n).toLocaleString():''}">${typeof n==='number'?fmtN(n):n}</span>`}
 let invSig='',hudN=0;
 function tipText(){
   if(performance.now()<tipUntil)return tipOverride;
@@ -3171,7 +3182,7 @@ function status(b){
     case 'drill':case 'deepdrill':return b.rm?['ok','Mining the Tarrasque remains']:!b.dep&&!drillHasOut(b)?['warn','Nothing to output into']:b.bed?['ok','Digging bedrock · 20% speed, never runs dry']:b.wait?['warn','Waiting for ore to regrow']:b.dep?['bad','Ore in reach used up']:b.out>=drillCap(b)?['warn','Output blocked']:lp?['warn','Low power · '+pct]:['ok','Mining '+ITEMS[b.ore].s];
     case 'junction':{const n=b.lanes.reduce((a,l)=>a+l.length,0);return['ok',n?`Carrying ${n}`:'Empty']}
     case 'smelter':case 'foundry':return b.run?(lp?['warn','Low power · '+pct]:['ok','Smelting']):b.outN>=4?['warn','Output blocked']:['warn','Waiting for ore'];
-    case 'refinery':return b.run?(lp?['warn','Low power · '+pct]:['ok','Fusing Aether']):b.outN>=2?['warn','Output blocked']:['warn',`Collecting ore · ${b.n.toLocaleString()} / ${refRatio().toLocaleString()}`];
+    case 'refinery':return b.run?(lp?['warn','Low power · '+pct]:['ok','Fusing Aether']):b.outN>=2?['warn','Output blocked']:['warn',`Collecting ore · ${fmtN(b.n)} / ${fmtN(refRatio())}`];
     case 'fusion':return (b.ign||0)>=1&&(b.fuel||b.energy>0)?['ok',`Running · ${fmtW(b.load*B.fusion.gen)}`]:(b.fuel||b.energy>0)?['warn',`Igniting · ${Math.round((b.ign||0)*100)}%`]:['bad',(b.ign||0)>0?'Cooling · needs Fusion cells':'Needs Fusion cells'];
     case 'reactor':return (b.husk||0)>=4?['bad','Husks piling up · connect its output']:b.load>.01?['ok',`Running · ${fmtW(b.load*B.reactor.gen*reactorMul(b))}`]:(b.fuel||b.energy>0)?['ok','Standing by']:['bad','Needs Aether'];
     case 'fab':case 'fab2':case 'assembler':{if(!b.rec)return['bad','Pick a recipe'];const r=RECIPES[b.rec];return b.run?(lp?['warn','Low power · '+pct]:['ok','Assembling']):b.outN+r.out>Math.max(4,r.out*2)?['warn','Output blocked']:['warn','Waiting for inputs']}
@@ -3180,7 +3191,7 @@ function status(b){
     case 'combustor':return b.load>.01?['ok',`Burning · ${Math.round(b.load*150)} kW`]:(b.fuel||b.energy>0)?['ok','Standing by']:['bad','Needs carbon'];
     case 'turbine':return b.load>.01?['ok',`Burning · ${fmtW(b.load*1200)}`]:(b.fuel||b.energy>0)?['ok','Standing by']:['bad','Needs carbon'];
     case 'filmarray':return['ok',`Making ${fmtW(300*(.4+.6*PW.day)*solarMul(b)*solarG())} · ${solarWhy(b)}`];
-    case 'capacitor':return['ok',`${Math.floor(S.charge||0).toLocaleString()} of ${chargeCap().toLocaleString()} MJ stored in all banks`];
+    case 'capacitor':return['ok',`${fmtN(Math.floor(S.charge||0))} of ${fmtN(chargeCap())} MJ stored in all banks`];
     case 'collector':return['ok',`Making ${fmtW(400*(.25+.75*PW.day)*solarMul(b)*solarG())} · ${solarWhy(b)}`];
     case 'relay':return['ok','Pulse origin'];
     case 'solar':return PW.day>0?['ok',`Making ${fmtW(45*PW.day*solarMul(b)*solarG())} · ${solarWhy(b)}`]:['warn','Night'];
@@ -3192,10 +3203,10 @@ function status(b){
     case 'wreck':return['idle','Remove it to salvage its parts'];
     case 'dock':return dockStatus(b);
     case 'starship':{const L=megaSt('starship');return L>=5?['ok','Ready · Voyage from the Ascension panel']:lp?['warn','Low power · '+pct]:['ok',`Stage ${L+1} of 5`]}
-    case 'artillery':return[(b.n||0)>=100?'ok':'warn',`${b.n||0} / 100 shells · ${shellsLoaded().toLocaleString()} / ${SHELLS_NEED.toLocaleString()} across the moon`];
+    case 'artillery':return[(b.n||0)>=100?'ok':'warn',`${b.n||0} / 100 shells · ${fmtN(shellsLoaded())} / ${fmtN(shellsNeed())} across the moon`];
     case 'remains':return b.dn2?['ok',`${b.dn2} drill${b.dn2>1?'s':''}’ worth mining it · ${fmtN(b.sd||0)} Starseeds so far`]:['idle','Build Drills touching it to mine Starseeds and Nova shards'];
-    case 'stock':return b.it?[b.n>=STOCK_CAP?'warn':'ok',`${b.n.toLocaleString()} / ${STOCK_CAP.toLocaleString()} ${ITEMS[b.it].s}${b.n>=STOCK_CAP?' · full':''}`]:['idle','Empty · takes the first item it’s given'];
-    case 'bore':{const L=megaSt('bore'),M=MEGA.bore;if(L===M.stages-1&&boreLocked())return['warn',`Something stirs below. Load ${SHELLS_NEED.toLocaleString()} Artillery shells first (${shellsLoaded().toLocaleString()} loaded)`];return lp?['warn','Low power · '+pct]:L>=M.stages?['ok','At the heart · '+boreRates().map(([k,r])=>fmtRate(r)+' '+ITEMS[k].s+'/s').join(' · ')]:['ok',`Stage ${L+1} of ${M.stages}${L?' · bringing up '+boreRates().map(([k])=>ITEMS[k].s).join(', '):''}`]}
+    case 'stock':return b.it?[b.n>=STOCK_CAP?'warn':'ok',`${fmtN(b.n)} / ${fmtN(STOCK_CAP)} ${ITEMS[b.it].s}${b.n>=STOCK_CAP?' · full':''}`]:['idle','Empty · takes the first item it’s given'];
+    case 'bore':{const L=megaSt('bore'),M=MEGA.bore;if(L===M.stages-1&&boreLocked())return['warn',`Something stirs below. Load ${fmtN(shellsNeed())} Artillery shells first (${fmtN(shellsLoaded())} loaded)`];return lp?['warn','Low power · '+pct]:L>=M.stages?['ok','At the heart · '+boreRates().map(([k,r])=>fmtRate(r)+' '+ITEMS[k].s+'/s').join(' · ')]:['ok',`Stage ${L+1} of ${M.stages}${L?' · bringing up '+boreRates().map(([k])=>ITEMS[k].s).join(', '):''}`]}
     case 'matrioshka':{const L=megaSt('matrioshka'),M=MEGA.matrioshka;return L>=M.stages?['ok','Complete · all five shells']:lp?['warn','Low power · '+pct]:['ok',`Stage ${L+1} of ${M.stages}${L?' · research +'+20*L+'%':''}`]}
     case 'elevator':{const L=megaSt('elevator'),M=MEGA.elevator;return L>=M.stages?['ok','Complete · '+M.eff(L)]:lp?['warn','Low power · '+pct]:['ok',`Stage ${L+1} of ${M.stages}${L?' · '+M.eff(L):''}`]}
     case 'market':return mkOn()?['ok',`${(S.mk&&S.mk.open.length)||0} open contract${S.mk&&S.mk.open.length===1?'':'s'}${S.mk&&S.mk.timed?(S.mk.timed.on?' · timed contract running':' · timed offer waiting'):''}`]:['warn','Opening'];
@@ -3215,9 +3226,9 @@ function bufRow(b){
   const cnt=a=>{const o={};a.forEach(t=>o[t]=(o[t]||0)+1);return Object.keys(o).map(k=>chip(k,o[k])).join('')};
   switch(b.t){
     case 'junction':{const a=b.lanes.flat().map(i=>i.t);return a.length?`<div class="flow">${cnt(a)}</div>`:''}
-    case 'drill':case 'deepdrill':if(b.rm)return `<div class="flow"><span class="lbl">Mining the Tarrasque remains: ${b.t==='deepdrill'?'2':'0.5'} Starseeds/s straight to your Ascension total, plus Nova shards. No ore or output conveyor needed.</span></div>`;return `<div class="flow"><span class="lbl">Out</span>${chip(b.ore,b.out)}<span class="lbl">· ${reachLeft(b).toLocaleString()} ${ITEMS[b.ore].s} left in reach · ${(ORE_P[b.ore].rate*drillMult(b)).toFixed(2)}${b.dn?` ${ITEMS[dOut(b,b.ore)].s}/s from ${(ORE_P[b.ore].rate*drillMult(b)*digOre(b)).toFixed(2)} ore`:'/s'}${b.t==='deepdrill'?` · draws ${fmtW(ddPw(b.ord||0))} (Deep Drill ${(b.ord||0)+1})`:''}</span></div><div class="flow"><span class="lbl">${b.dep?'This drill has run dry':`Runs dry in about ${fmtDur(reachLeft(b)/(ORE_P[b.ore].rate*drillMult(b)*gridMul()*digOre(b)))} at full speed`}</span></div><div class="prog"><b style="width:${b.prog*100}%"></b></div>`;
+    case 'drill':case 'deepdrill':if(b.rm)return `<div class="flow"><span class="lbl">Mining the Tarrasque remains: ${b.t==='deepdrill'?'2':'0.5'} Starseeds/s straight to your Ascension total, plus Nova shards. No ore or output conveyor needed.</span></div>`;return `<div class="flow"><span class="lbl">Out</span>${chip(b.ore,b.out)}<span class="lbl">· ${fmtN(reachLeft(b))} ${ITEMS[b.ore].s} left in reach · ${(ORE_P[b.ore].rate*drillMult(b)).toFixed(2)}${b.dn?` ${ITEMS[dOut(b,b.ore)].s}/s from ${(ORE_P[b.ore].rate*drillMult(b)*digOre(b)).toFixed(2)} ore`:'/s'}${b.t==='deepdrill'?` · draws ${fmtW(ddPw(b.ord||0))} (Deep Drill ${(b.ord||0)+1})`:''}</span></div><div class="flow"><span class="lbl">${b.dep?'This drill has run dry':`Runs dry in about ${fmtDur(reachLeft(b)/(ORE_P[b.ore].rate*drillMult(b)*gridMul()*digOre(b)))} at full speed`}</span></div><div class="prog"><b style="width:${b.prog*100}%"></b></div>`;
     case 'smelter':case 'foundry':return `<div class="flow"><span class="lbl">In</span>${b.inT?chip(b.inT,b.inN):'<span class="lbl">empty</span>'}<span class="arrow">→</span><span class="lbl">Out</span>${b.outT?chip(b.outT,b.outN):'<span class="lbl">empty</span>'}</div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>`+(()=>{const ore=b.inT||Object.keys(SMELT).find(k=>SMELT[k]===b.outT);if(!ore)return '';const c=smeltRate(b,ore),m=TIN[b.dn|0];return rateLine([[ore,c*m]],[[dOut(b,SMELT[ore]),c]],rateNote())})();
-    case 'refinery':return `<div class="flow"><span class="lbl">Ore</span>${b.n.toLocaleString()} / ${refRatio().toLocaleString()}<span class="arrow">→</span>${chip('aether',b.outN)}<span class="lbl">· ${S.refined||0} made so far</span></div><div class="prog"><b style="width:${Math.min(100,b.n/refRatio()*100)}%"></b></div>`;
+    case 'refinery':return `<div class="flow"><span class="lbl">Ore</span>${fmtN(b.n)} / ${fmtN(refRatio())}<span class="arrow">→</span>${chip('aether',b.outN)}<span class="lbl">· ${S.refined||0} made so far</span></div><div class="prog"><b style="width:${Math.min(100,b.n/refRatio()*100)}%"></b></div>`;
     case 'fusion':return `<div class="flow"><span class="lbl">${fmtW(B.fusion.gen)} at full output, before your power bonuses</span></div><div class="flow"><span class="lbl">${(b.ign||0)>=1?'Lit':`Ignition ${Math.round((b.ign||0)*100)}% · drawing 200 MW`}</span></div><div class="flow"><span class="lbl">Fuel</span>${chip('fusion',b.fuel+'/6')}</div>`;
     case 'reactor':return `<div class="flow"><span class="lbl">${fmtW(B.reactor.gen*reactorMul(b))} at full output${b.nb?` (+${25*b.nb}% from ${b.nb} touching reactor${b.nb===1?'':'s'})`:''}</span></div><div class="flow"><span class="lbl">Fuel</span>${chip('aether',b.fuel+'/10')}<span class="lbl">Husks</span>${chip('husk',(b.husk||0)+'/4')}</div>`;
     case 'fab':case 'fab2':case 'assembler':{if(!b.rec)return '';const r=RECIPES[b.rec];return `<div class="flow"><span class="lbl">In</span>${Object.keys(r.in).map(k=>chip(k,(b.buf[k]||0)+'/'+recIn(b.rec)[k]*TIN[fabDn(b)])).join('')}<span class="arrow">→</span>${chip(dOut(b,b.rec),b.outN)}<span class="lbl">${(1/fabRate(b,b.rec)).toFixed(2)}s each (base ${+(r.t*TT[b.dn|0]).toFixed(2)}s)</span></div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>${(()=>{const c=fabRate(b,b.rec),d=dupP();return rateLine(Object.keys(r.in).map(k=>[k,c*recIn(b.rec)[k]*TIN[fabDn(b)]]),[[dOut(b,b.rec),c*recOut(b.rec)*(1+d)]],rateNote()+(d>0?` · incl. ${Math.round(d*100)}% duplication`:''))})()}`}
@@ -3233,10 +3244,10 @@ function bufRow(b){
     case 'matrioshka':return megaPanel('matrioshka');
     case 'dock':return dockRow(b);
     case 'starship':return megaPanel('starship')+(megaSt('starship')>=5?'<div class="actions"><button class="btn primary" data-voyopen>Choose your road and launch</button></div>':'');
-    case 'stock':return b.it?`<div class="flow"><span class="lbl">Holding</span>${chip(b.it,b.n.toLocaleString()+' / '+STOCK_CAP.toLocaleString())}</div>`:'';
+    case 'stock':return b.it?`<div class="flow"><span class="lbl">Holding</span>${chip(b.it,fmtN(b.n)+' / '+fmtN(STOCK_CAP))}</div>`:'';
     case 'bore':return boreRow(b)+megaPanel('bore');
     case 'compressor':return `<div class="flow"><span class="lbl">In</span>${b.inT?chip(b.inT,b.inN+(b.mode===2?'':'/'+TIN[b.mode+1])):'<span class="lbl">empty</span>'}<span class="lbl">Out</span>${b.outT?chip(b.outT,b.outN):'<span class="lbl">empty</span>'}</div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>`;
-    case 'separator':{const ks=Object.keys(b.oq).filter(k=>b.oq[k]>0);return `<div class="flow"><span class="lbl">In</span>${chip('starsand',b.n.toLocaleString()+'/1,000')}<span class="lbl">· ${Math.round(rareShare()*100)}% Rare earth per batch</span></div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>`+(ks.length?`<div class="flow"><span class="lbl">Out</span>${ks.map(k=>chip(k,b.oq[k])).join('')}</div>`:'')+`<div class="flow"><span class="lbl">One batch every ${fmtRate(20/gridMul())}s at full power</span></div>`}
+    case 'separator':{const ks=Object.keys(b.oq).filter(k=>b.oq[k]>0);return `<div class="flow"><span class="lbl">In</span>${chip('starsand',fmtN(b.n)+'/1,000')}<span class="lbl">· ${Math.round(rareShare()*100)}% Rare earth per batch</span></div><div class="prog"><b style="width:${b.run?b.prog*100:0}%"></b></div>`+(ks.length?`<div class="flow"><span class="lbl">Out</span>${ks.map(k=>chip(k,b.oq[k])).join('')}</div>`:'')+`<div class="flow"><span class="lbl">One batch every ${fmtRate(20/gridMul())}s at full power</span></div>`}
     case 'spaceport':{if(!b.m)return '<div class="flow"><span class="lbl">Choose a mission below.</span></div>';const M=MISSIONS[b.m],n=padNeed(b.m);
       let h=`<div class="flow"><span class="lbl">${M.n}${b.m==='ring'?` ${ringN()+1} of 12`:b.m==='lab'?` ${(S.orb.mods||0)+1} of ${labMax()}`:M.max&&b.m!=='ring'?` ${missionN(b.m)+1} of ${M.max}`:''}</span></div><div class="ms-req">`+Object.keys(n).map(k=>{const v=b.h[k]||0;return `<span class="req${v>=n[k]?' done':''}"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${fmtN(v)}/${fmtN(n[k])}<i style="width:${Math.min(100,v/n[k]*100)}%"></i></span>`}).join('');
       if(b.m==='ark'){const v=cargoN(b),c=arkCap();h+=`<span class="req${v>=c?' done':''}">cargo ${fmtN(v)}/${fmtN(c)}<i style="width:${Math.min(100,v/c*100)}%"></i></span>`;if(v<c)h+=`</div>${arkPicker(b)}<div class="ms-req">`}
@@ -3306,12 +3317,12 @@ elSheet.addEventListener('click',e=>{
   else if(el.dataset.pri!==undefined){b.pri=el.dataset.pri===''?null:+el.dataset.pri;renderSheet();sfx('tick')}
   else if(el.dataset.filter!==undefined){b.filter=el.dataset.filter||null;renderSheet()}
   else if(el.dataset.mission){const m=el.dataset.mission;if(b.st){showToast('A rocket is being assembled');return}if(!padOpen(m)){showToast(missionWhy(m));return}if(b.m!==m){padUnload(b);b.m=m}renderSheet();sfx('tick')}
-  else if(el.dataset.act==='padload'){const n=padLoad(b);showToast(n?`Loaded ${n.toLocaleString()} items from storage`:'Nothing in storage this mission still needs');refreshSheet()}
+  else if(el.dataset.act==='padload'){const n=padLoad(b);showToast(n?`Loaded ${fmtN(n)} items from storage`:'Nothing in storage this mission still needs');refreshSheet()}
   else if(el.dataset.act==='padgo'){if(b.m==='kits'&&!kitN(b.h)){showToast('Load some kits first');return}b.go=true;showToast(b.m==='ark'?'It launches as soon as the module, rocket and fuel are in. Cargo loaded by then goes along.':'It launches as soon as the rocket and fuel are loaded')}
   else if(el.dataset.ast){b.tg=+el.dataset.ast;renderSheet();sfx('tick')}
   else if(el.dataset.arkload){const k=el.dataset.arkload,want=+el.dataset.n||Infinity,room=arkCap()-cargoN(b),n=Math.floor(Math.min(want,room,S.inv[k]||0));if(n<=0){showToast(room<=0?'The Ark is full':'None in storage');return}S.inv[k]-=n;b.h[k]=(b.h[k]||0)+n;sfx('tick');renderSheet()}
   else if(el.dataset.deep){b.deep=el.dataset.deep==='1';renderSheet();sfx('tick')}
-  else if(el.dataset.dku){const k=el.dataset.dku,u=DOCK_UP[k],L=dku(k);if(!u||L>=u.max)return;const c=u.cost(L);if((S.inv.iridium||0)<c){showToast(`Needs ${c.toLocaleString()} Iridium in storage`);return}
+  else if(el.dataset.dku){const k=el.dataset.dku,u=DOCK_UP[k],L=dku(k);if(!u||L>=u.max)return;const c=u.cost(L);if((S.inv.iridium||0)<c){showToast(`Needs ${fmtN(c)} Iridium in storage`);return}
     S.inv.iridium-=c;S.dku=S.dku||{};S.dku[k]=L+1;sfx('fanfare');showToast(`${u.n} ${L+1}`);renderSheet();save()}
   else if(el.hasAttribute('data-voyopen')){closeSheet();if(canVoyage())showStarPick()}
   else if(el.dataset.dn!==undefined){const v=+el.dataset.dn;if((b.dn|0)===v)return;setDense(b,v);renderSheet();sfx('tick')}
@@ -3417,7 +3428,7 @@ function showMenu(){
   const T=tabs('menu',[['factory','Factory'],['powers','Powers'],['guide','Guide'],['settings','Settings']]),t=TAB.menu;let h='';
   if(t==='factory')h=`<p class="guide">Upgrades for this moon, paid from Core storage. They reset when you Ascend.</p>
   <div class="sec-label">Upgrades</div><div class="ms-list">${Object.keys(UPG).map(k=>{const u=UPG[k],L=S.up[k]||0,mx=u.max&&L>=u.max,c=mx?{}:u.cost(L),ok=!mx&&canAfford(c);
-    return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · level ${L}</h4><span class="st">${u.eff(L)}</span></div><div class="ms-unl">${u.d}</div><div class="actions" style="align-items:center"><div class="ms-req" style="flex:1">${Object.keys(c).map(i=>`<span class="req${(S.inv[i]||0)>=c[i]?' done':''}"><img src="${ICON[i]}" alt="${ITEMS[i].n}">${(S.inv[i]||0).toLocaleString()}/${c[i].toLocaleString()}</span>`).join('')}</div>${mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 18px" data-up="${k}">Upgrade</button>`}</div></div>`}).join('')}</div>
+    return `<div class="ms cur"><div class="ms-top"><h4>${u.n} · level ${L}</h4><span class="st">${u.eff(L)}</span></div><div class="ms-unl">${u.d}</div><div class="actions" style="align-items:center"><div class="ms-req" style="flex:1">${Object.keys(c).map(i=>`<span class="req${(S.inv[i]||0)>=c[i]?' done':''}"><img src="${ICON[i]}" alt="${ITEMS[i].n}">${fmtN((S.inv[i]||0))}/${fmtN(c[i])}</span>`).join('')}</div>${mx?'<span class="st">Maxed</span>':`<button class="btn${ok?' primary':''}" style="flex:none;padding:0 18px" data-up="${k}">Upgrade</button>`}</div></div>`}).join('')}</div>
   <div class="sec-label">Halo</div><p style="font-size:14px">Each sail petal gives <strong>${petalKW().toFixed(1)} kW</strong> before other bonuses: ×${haloMul().toFixed(2)} from ${upTotal()} upgrade level${upTotal()===1?'':'s'} (+1% each, compounding).</p>
   <div class="actions"><button class="btn" data-stats>Production</button><button class="btn" data-prog>Progress</button></div>
   <div class="actions"><button class="btn${bneck?' primary':''}" data-bneck>Bottleneck markers: ${bneck?'on':'off'}</button></div>
@@ -3434,7 +3445,7 @@ function showMenu(){
   <div class="actions"><button class="btn primary" data-help>How to play</button><button class="btn" data-faq>Questions</button></div>
   <div class="actions"><button class="btn" data-prog>Progress</button><button class="btn" data-news>What's new</button></div>`;
   else h=`<div class="sec-label">Play time</div><p>This save: <strong>${fmtDur(playTime(CUR))}</strong> · all saves: <strong>${fmtDur(playTime())}</strong><br><span class="desc">Time with the game open, not counting offline progress. This moon has run for ${fmtDur(S.time||0)} of game time.</span></p>
-  <div class="sec-label">Art</div><div class="seg"><button data-art="1" class="${ARTON?'on':''}">Painted</button><button data-art="0" class="${ARTON?'':'on'}">Classic</button></div>
+  <div class="sec-label">Art</div><div class="seg"><button data-art="0" class="${ARTON?'':'on'}">Classic</button><button data-art="1" class="${ARTON?'on':''}">Painted</button></div>
   <div class="sec-label">Performance</div><div class="seg"><button data-fx="full" class="${FXLITE?'':'on'}">Full effects</button><button data-fx="lite" class="${FXLITE?'on':''}">Light effects</button></div>
   <p class="desc">Light effects cut down the sparkles, launch trails and halo reflections, for phones or slower computers.</p>
   <div class="actions"><button class="btn${SHOWFPS?' primary':''}" data-showfps>Frame rate readout: ${SHOWFPS?'on':'off'}</button></div>
@@ -3475,7 +3486,7 @@ elCard.addEventListener('click',e=>{
   else if(b.dataset.up){const k=b.dataset.up;if(UPG[k].max&&(S.up[k]||0)>=UPG[k].max)return;const c=UPG[k].cost(S.up[k]||0);if(!canAfford(c)){showToast('Need '+missing(c)+' more');return}pay(c,-1);dAdd(costVal(c),'u');S.up[k]=(S.up[k]||0)+1;save();showMenu();showToast(UPG[k].n+' is now level '+S.up[k])}
   else if(b.dataset.tech){const id=b.dataset.tech;S.res.cur=S.res.cur===id?null:id;sfx('tick');showResearch();hudTick(true)}
   else if(b.hasAttribute('data-stats'))showStats();
-  else if(b.hasAttribute('data-dfinish')){if(S.mode!=='daily'||S.dEnd)return;if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();b.textContent=`Tap again: final score ${Math.floor(S.dscore||0).toLocaleString()}`;return}S.dEnd=true;dLock();save();showDailyEnd(false)}
+  else if(b.hasAttribute('data-dfinish')){if(S.mode!=='daily'||S.dEnd)return;if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();b.textContent=`Tap again: final score ${fmtN(Math.floor(S.dscore||0))}`;return}S.dEnd=true;dLock();save();showDailyEnd(false)}
   else if(b.hasAttribute('data-dend'))showDailyEnd(false);
   else if(b.dataset.tq){TQ_PEND=0;if(b.dataset.tq==='win')closeModal();else tqChoice(b.dataset.tq)}
   else if(b.hasAttribute('data-rlock')){runeData().locked=1;saveMeta();sfx('fanfare');showAscension()}
@@ -3934,7 +3945,6 @@ function completeTech(id){
   const N=TECH[id];grantTech(id);S.res.cur=null;delete S.res.p[id];burst(CX,CY,'#7ff0d0',40);sfx('fanfare');showBanner('Research complete · '+N.n,N.d+' Pick the next one from the top bar.');buildDock();save();if(RES_OPEN&&!elModal.hidden)showResearch();
 }
 // Compact research requirements for the top bar: Charge first, then each item, with short numbers
-function fmtN(n){n=Math.floor(n);return n<1000?String(n):n<1e4?(n/1e3).toFixed(1).replace(/\.0$/,'')+'k':n<1e6?Math.round(n/1e3)+'k':(n/1e6).toFixed(1).replace(/\.0$/,'')+'M'}
 function techHudChips(id){
   const C=techCost(id),p=S.res.p[id]||{c:0,it:{}};
   return `<span class="req${p.c>=C.mj?' done':''}">${BOLT}${fmtN(p.c)}/${fmtN(C.mj)}<i style="width:${Math.min(100,p.c/C.mj*100)}%"></i></span>`+
@@ -3942,8 +3952,8 @@ function techHudChips(id){
 }
 function techCostChips(id){
   const C=techCost(id),p=S.res.p[id]||{c:0,it:{}};
-  return `<span class="req${p.c>=C.mj?' done':''}">${BOLT}${Math.floor(p.c).toLocaleString()}/${C.mj.toLocaleString()} MJ<i style="width:${Math.min(100,p.c/C.mj*100)}%"></i></span>`+
-    Object.keys(C.items).map(k=>{const h=p.it[k]||0,n=C.items[k];return `<span class="req${h>=n?' done':''}"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${h.toLocaleString()}/${n.toLocaleString()}<i style="width:${h/n*100}%"></i></span>`}).join('');
+  return `<span class="req${p.c>=C.mj?' done':''}">${BOLT}${fmtN(Math.floor(p.c))}/${fmtN(C.mj)} MJ<i style="width:${Math.min(100,p.c/C.mj*100)}%"></i></span>`+
+    Object.keys(C.items).map(k=>{const h=p.it[k]||0,n=C.items[k];return `<span class="req${h>=n?' done':''}"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${fmtN(h)}/${fmtN(n)}<i style="width:${h/n*100}%"></i></span>`}).join('');
 }
 function techCard(id,title,desc,status,cls,canGo){
   const cur=S.res.cur===id,started=!!S.res.p[id];
@@ -3976,7 +3986,7 @@ function orbChips(id){const C=orbCost(id),p=S.orb.p[id]||{};return Object.keys(C
 function orbSection(){
   if(!late()||!S.res.done.rocketry)return '';const O=S.orb,K=O.kits||{};
   let h=`<div class="sec-label">Orbital research · ${O.mods||0} lab module${O.mods===1?'':'s'}</div>
-  <div class="ms cur"><div class="ms-top"><h4>Kits in orbit</h4><span class="st">${O.mods?fmtRate(labRate())+' kits/s':'No labs yet'}</span></div><div class="ms-req">${KITS.map(k=>`<span class="req"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${Math.floor(K[k]||0).toLocaleString()}</span>`).join('')}</div><div class="ms-unl">${O.mods?'Labs study the chosen project using kits already in orbit. Send more with a Spaceport Kit run.':'Launch a Lab module from a Spaceport first, then send kits up with Kit runs.'}</div></div>`;
+  <div class="ms cur"><div class="ms-top"><h4>Kits in orbit</h4><span class="st">${O.mods?fmtRate(labRate())+' kits/s':'No labs yet'}</span></div><div class="ms-req">${KITS.map(k=>`<span class="req"><img src="${ICON[k]}" alt="${ITEMS[k].n}">${fmtN(Math.floor(K[k]||0))}</span>`).join('')}</div><div class="ms-unl">${O.mods?'Labs study the chosen project using kits already in orbit. Send more with a Spaceport Kit run.':'Launch a Lab module from a Spaceport first, then send kits up with Kit runs.'}</div></div>`;
   const card=(id,title,desc,st,cls,go)=>`<div class="ms ${cls}"><div class="ms-top"><h4>${title}</h4><span class="st">${st}</span></div><div class="ms-unl">${desc}</div>${cls==='done'?'':`<div class="ms-req" id="oq-${id.replace(':','_')}">${orbChips(id)}</div>`}${go?`<button class="btn${O.cur===id?'':' primary'}" data-orb="${id}">${O.cur===id?'Pause':O.p[id]?'Resume':'Study'}</button>`:''}</div>`;
   h+=`<div class="sec-label">Orbital · repeats</div>`;
   for(const k in ORB_REP){const id='rep:'+k,R=ORB_REP[k],mx=R.max&&orbLv(k)>=R.max;h+=card(id,`${R.n} · level ${orbLv(k)}`,R.d,mx?'Maxed':O.cur===id?`Studying level ${orbLv(k)+1}`:`Next: level ${orbLv(k)+1}`,mx?'done':O.cur===id?'cur':'',!mx)}
@@ -3988,7 +3998,7 @@ function orbSection(){
 }
 function updateResearch(){
   const a=$('#rsCharge');if(!a)return;const cap=chargeCap(),rate=Math.max(0,PW.gen-PW.demand)/1000;
-  a.textContent=`${Math.floor(S.charge||0).toLocaleString()} of ${cap.toLocaleString()} MJ stored`;
+  a.textContent=`${fmtN(Math.floor(S.charge||0))} of ${fmtN(cap)} MJ stored`;
   $('#rsRate').textContent=S.ms>=MS.length?`+${rate.toFixed(2)} MJ/s spare`:'';$('#rsBar').style.width=Math.min(100,(S.charge||0)/cap*100)+'%';
   if(S.res.cur){const q=$('#tq-'+S.res.cur.replace(':','_'));if(q)q.innerHTML=techCostChips(S.res.cur)}
   if(S.orb&&S.orb.cur){const q=$('#oq-'+S.orb.cur.replace(':','_'));if(q)q.innerHTML=orbChips(S.orb.cur)}
@@ -4031,11 +4041,11 @@ function grantOffline(sec){
   const keys=ITEM_ORDER.filter(k=>got[k]);
   openModal(`<span class="eyebrow">Welcome back</span><h1>Your factory kept going</h1>
   <p>You were away <strong>${fmtAway(sec)}</strong>. It ran at <strong>${Math.round(e*100)}%</strong> while you were gone, without using up ore or fuel.${sec>offCapH()*3600?` Offline time counts up to ${offCapH()} hours; Long haul raises that.`:''}</p>
-  <div class="ms-req">${keys.map(k=>`<span class="req done"><img src="${ICON[k]}" alt="${ITEMS[k].n}">+${got[k].toLocaleString()}</span>`).join('')}${ch>=1?`<span class="req done">${BOLT}+${Math.floor(ch).toLocaleString()} MJ</span>`:''}</div>
+  <div class="ms-req">${keys.map(k=>`<span class="req done"><img src="${ICON[k]}" alt="${ITEMS[k].n}">+${fmtN(got[k])}</span>`).join('')}${ch>=1?`<span class="req done">${BOLT}+${fmtN(Math.floor(ch))} MJ</span>`:''}</div>
   ${bh?`<p>${bh===1?'A barge':bh+' barges'} came home while you were away. The hold${bh===1?'':'s'} unload from your docks now.</p>`:''}
-  ${orbP>0?`<p>The Matrioshka Core kept your orbital labs working: about <strong>${orbP.toLocaleString()} minute${orbP===1?'':'s'}</strong> of research.</p>`:''}
-  ${ll>0?`<p><strong>${ll.toLocaleString()}</strong> Lattice core${ll===1?' was':'s were'} launched into orbit (${S.lat.toLocaleString()} now).</p>`:''}
-  ${pl>0?`<p><strong>${pl.toLocaleString()}</strong> sail petal${pl===1?' was':'s were'} launched into orbit (${S.petals.toLocaleString()} now).${cg>0?` <strong>${cg===1?'A Constellation':cg+' Constellations'}</strong> completed: +${cg} Commander point${cg===1?'':'s'} in Menu → Powers.`:''}</p>`:''}
+  ${orbP>0?`<p>The Matrioshka Core kept your orbital labs working: about <strong>${fmtN(orbP)} minute${orbP===1?'':'s'}</strong> of research.</p>`:''}
+  ${ll>0?`<p><strong>${fmtN(ll)}</strong> Lattice core${ll===1?' was':'s were'} launched into orbit (${fmtN(S.lat)} now).</p>`:''}
+  ${pl>0?`<p><strong>${fmtN(pl)}</strong> sail petal${pl===1?' was':'s were'} launched into orbit (${fmtN(S.petals)} now).${cg>0?` <strong>${cg===1?'A Constellation':cg+' Constellations'}</strong> completed: +${cg} Commander point${cg===1?'':'s'} in Menu → Powers.`:''}</p>`:''}
   <button class="btn primary" data-close>Collect</button>`);
   hudTick(true);save();
 }
@@ -4066,7 +4076,7 @@ function showStats(){
   STATS_OPEN=true;updateStats();
 }
 function updateStats(){
-  const a=rates(),keys=ITEM_ORDER.filter(k=>a[k]&&(a[k].p||a[k].c||a[k].d)),f=v=>v?(v>=100?Math.round(v).toLocaleString():v.toFixed(1)):'·';
+  const a=rates(),keys=ITEM_ORDER.filter(k=>a[k]&&(a[k].p||a[k].c||a[k].d)),f=v=>v?(v>=100?fmtN(Math.round(v)):v.toFixed(1)):'·';
   $('#stLabel').textContent=`Items per minute · last ${STAT.hist.length} s of game time`;
   $('#stBody').innerHTML=`<div class="sr sh"><span>Item</span><span>Made</span><span>Used</span><span>To Core</span></div>`+(keys.length?keys.map(k=>`<div class="sr"><span><img src="${ICON[k]}" alt="">${ITEMS[k].n}</span><span>${f(a[k].p)}</span><span>${f(a[k].c)}</span><span>${f(a[k].d)}</span></div>`).join(''):'<p>Nothing has been made in the last minute.</p>');
   const c=$('#pwChart');if(!c)return;const g=c.getContext('2d'),Wc=c.width,Hc=c.height,P={l:84,r:12,t:14,b:34},pw=STAT.pw;
@@ -4406,16 +4416,21 @@ function start(data,forceNew){
 
 // ================= the Tarrasque =================
 // Reaching the Bore's heart the first time wakes it (encounter 1: it walks to the Core and the moon is lost).
-// After that Artillery unlocks and the Bore's last stage waits for 10,000 loaded shells (encounter 2: it falls).
-// The state is kept per save slot: 0 asleep, 1 woke once (artillery known), 2 slain.
-const SHELLS_NEED=10000;
+// After that Artillery unlocks and the Bore's last stage waits for loaded shells (encounter 2: it falls). It comes back
+// every time a Bore reaches the heart, and each kill makes the next one take 20% more shells (10K, 12K, 14.4K…).
+// The state is kept per save slot: 0 asleep, 1 woke once (artillery known), 2 slain at least once; META.tqK counts kills.
+const SHELLS_BASE=10000;
+function tqKills(){const k=(META.tqK&&META.tqK[CUR])||0;return Math.max(k,tqState()===2?1:0)}
+function shellsNeed(){return Math.round(SHELLS_BASE*Math.pow(1.2,tqKills()))}
+// the cutscenes can be skipped once you've watched each one through
+function tqSeen(k){return !!(META.tqSeen&&META.tqSeen[k])}
 let CUT=null,TQ_PEND=0,TQ_TEST=false;
 function tqState(){return (META.tq&&META.tq[CUR])||0}
 function setTq(v){META.tq=META.tq||{};META.tq[CUR]=v;saveMeta();if(v>=1&&S&&S.rec&&!S.rec.includes('shell'))S.rec.push('shell')}
 function shellsLoaded(){let n=0;for(const b of S.bs.values())if(b.t==='artillery'&&!b.bp)n+=b.n||0;return n}
-function boreLocked(){return isCamp()&&tqState()===1&&shellsLoaded()<SHELLS_NEED}
+function boreLocked(){return isCamp()&&tqState()>=1&&shellsLoaded()<shellsNeed()}
 function artilleryNews(){if(!isCamp()||tqState()!==1||S.flags.tqArt)return;S.flags.tqArt=1;save();
-  whenIdle(()=>openModal(`<span class="eyebrow">After the Tarrasque</span><h1>We’ve developed artillery</h1><p>The thing that came up the Bore is still down there, and it will come again when a Bore reaches the heart.</p><p>This time we can fight back. <strong>Artillery</strong> batteries hold 100 shells each and can hit anything on the moon. Assemblers can now make <strong>Artillery shells</strong> from steel, slagcrete, Heavy metal and Iridium.</p><p>The Deep Core Bore won’t dig its last stage until <strong>${SHELLS_NEED.toLocaleString()} shells</strong> are loaded, about 100 batteries’ worth. Blueprints help.</p><button class="btn primary" data-close>We’ll be ready</button>`))}
+  whenIdle(()=>openModal(`<span class="eyebrow">After the Tarrasque</span><h1>We’ve developed artillery</h1><p>The thing that came up the Bore is still down there, and it will come again when a Bore reaches the heart.</p><p>This time we can fight back. <strong>Artillery</strong> batteries hold 100 shells each and can hit anything on the moon. Assemblers can now make <strong>Artillery shells</strong> from steel, slagcrete, Heavy metal and Iridium.</p><p>The Deep Core Bore won’t dig its last stage until <strong>${fmtN(shellsNeed())} shells</strong> are loaded, about 100 batteries’ worth. Blueprints help.</p><button class="btn primary" data-close>We’ll be ready</button>`))}
 // where it comes up: beside the Bore, or (tester) some way off from the Core
 function tqStart(kind,tester){
   const core=[...S.bs.values()].find(b=>b.t==='core'),bo=[...S.bs.values()].find(b=>b.t==='bore');
@@ -4431,6 +4446,7 @@ function tqStart(kind,tester){
   if(tester&&!barges.length&&kind===1)for(let k=0;k<5;k++){const a=k*1.3;barges.push({x:cx+Math.cos(a)*40,y:cy+Math.sin(a)*40,ph:k})}
   CUT={kind,tester:!!tester,t:0,sx,sy,cx,cy,coreId:core?core.id:-1,mon:{x:sx,y:sy,ang:Math.atan2(cy-sy,cx-sx),sc:0,hp:1,hit:0,burn:0,dead:0,step:0},
     gone:new Set(),rub:[],prints:[],booms:[],mf:new Map(),lastPrint:0,fx:[],barges,guns,caps:[],shells:[],fired:0,cap:'',capT:0,shake:0,flash:0,fade:0,cam:{x:sx,y:sy,z:cam.z},cam0:{x:cam.x,y:cam.y,z:cam.z},ev:{}};
+  CUT.need=kind===2?(tester?shellsNeed():shellsNeed()):0;
   document.body.classList.add('cutscene');closeModal&&closeModal();cutUI(true);sfx('fanfare')}
 // timeline: [time, caption] — the script for each encounter
 const TQ_CAP={1:[[0,'The ground is trembling.'],[4.5,'…'],[7,'An earthquake? A volcano?'],[11,'Something is coming up the Bore.'],[15.5,'It’s heading for the Core!'],[22,'We have to try something. Every barge, attack!'],[28,'They’re just bouncing off it…'],[33.5,'Build capacitors round it, then overload them!'],[40,'It barely noticed.'],[45.5,'Turn the halo on it! Focus every petal and Lattice core!'],[51.5,'Is it… working?'],[56,'It’s still coming.'],[60,'No…']],
@@ -4439,7 +4455,7 @@ const TQ_CAP={1:[[0,'The ground is trembling.'],[4.5,'…'],[7,'An earthquake? A
 const TQ_WALK=[[15,0],[22,.2],[31,.35],[34,.45],[41,.45],[46,.62],[57,.88],[60,1]];
 function lerpTab(T,t){if(t<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(t<=T[i][0]){const [a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(t-a)/(b-a)}return T[T.length-1][1]}
 function cutUI(on){let el=$('#cutUI');if(!on){if(el)el.remove();document.body.classList.remove('cutscene');return}
-  if(!el){el=document.createElement('div');el.id='cutUI';el.innerHTML='<div class="cut-cap" id="cutCap"></div><div class="cut-hp" id="cutHp" hidden><span>Tarrasque</span><b id="cutHpB"></b></div><div class="cut-sh" id="cutSh" hidden></div><button class="btn cut-skip" id="cutSkip">Skip</button>';document.body.appendChild(el);
+  if(!el){el=document.createElement('div');el.id='cutUI';el.innerHTML='<div class="cut-cap" id="cutCap"></div><div class="cut-hp" id="cutHp" hidden><span>Tarrasque</span><b id="cutHpB"></b></div><div class="cut-sh" id="cutSh" hidden></div><button class="btn cut-skip" id="cutSkip"'+(CUT&&(CUT.tester||tqSeen(CUT.kind))?'':' hidden')+'>Skip</button>';document.body.appendChild(el);
     $('#cutSkip').onclick=()=>{if(CUT)CUT.t=Math.max(CUT.t,CUT.kind===1?60:36)}}}
 function cutStep(rdt){const C=CUT,M=C.mon,t0=C.t;C.t+=rdt;const t=C.t;
   // captions
@@ -4494,25 +4510,29 @@ function tqFight2(C,t,rdt){const M=C.mon;tqPrints(C);
   const f=t<15?0:Math.min(.18,(t-15)/30);if(!M.dead){M.x=C.sx+(C.cx-C.sx)*f;M.y=C.sy+(C.cy-C.sy)*f;M.step+=rdt*(t<20?1.2:.4)}
   M.hit=Math.max(0,M.hit-rdt*2.5);
   // twelve volleys from every battery; each shell arcs over the moon and lands on it
-  const V=12,per=Math.ceil(SHELLS_NEED/V);
-  if(t>=15.5&&!M.dead){const k=Math.floor((t-15.5)/1.45);if(k<V&&!C.ev['v'+k]){C.ev['v'+k]=1;const n=Math.max(36,Math.min(C.guns.length,90));
-      for(let i=0;i<n;i++){const g=C.guns[(i*7+k*13)%C.guns.length],dl=(i%15)*.05;C.shells.push({x0:g[0],y0:g[1],t:-dl,T:(k===0?2.4:1.1)+Math.random()*.4,ox:(Math.random()-.5)*3,oy:(Math.random()-.5)*3});if(g[2])C.mf.set(g[2].id,t+dl)}
-      C.fired=Math.min(SHELLS_NEED,C.fired+per);sfx('launch',C.cx,C.cy)}}
-  for(let i=C.shells.length-1;i>=0;i--){const s0=C.shells[i];s0.t+=rdt;if(s0.t>=s0.T){C.shells.splice(i,1);if(C.booms.length<70)C.booms.push({x:M.x+s0.ox,y:M.y+s0.oy,t:0,r:.8+Math.random()*.7});burst(M.x+s0.ox,M.y+s0.oy,Math.random()<.5?'#ffd27a':'#ff7a3a',10);if(Math.random()<.25)PARTS.push({k:'smoke',x:M.x+s0.ox,y:M.y+s0.oy,vx:(Math.random()-.5),vy:-.4,life:1.6,max:1.6,r:.6});M.hit=.6;if(!M.dead)M.hp=Math.max(0,M.hp-1/(V*Math.max(36,Math.min(C.guns.length,90))))}}
+  // twelve volleys; every battery fires in each (up to 200 shown at once), and each shell drawn stands for its share
+  // of the real total, so the counter ends exactly on the shells this kill uses
+  const V=12,NV=Math.max(36,Math.min(C.guns.length,200)),TOT=V*NV;
+  if(t>=15.5&&!M.dead){const k=Math.floor((t-15.5)/1.45);if(k<V&&!C.ev['v'+k]){C.ev['v'+k]=1;
+      for(let i=0;i<NV;i++){const g=C.guns[(i+k*13)%C.guns.length],dl=(i%20)*.04,idx=k*NV+i,rep=Math.round(C.need*(idx+1)/TOT)-Math.round(C.need*idx/TOT);C.shells.push({x0:g[0],y0:g[1],t:-dl,T:(k===0?2.4:1.1)+Math.random()*.4,ox:(Math.random()-.5)*3,oy:(Math.random()-.5)*3,rep});if(g[2])C.mf.set(g[2].id,t+dl)}
+      sfx('launch',C.cx,C.cy)}}
+  for(let i=C.shells.length-1;i>=0;i--){const s0=C.shells[i];const was=s0.t;s0.t+=rdt;if(was<0&&s0.t>=0)C.fired=Math.min(C.need,C.fired+(s0.rep||0));if(s0.t>=s0.T){C.shells.splice(i,1);if(C.booms.length<70)C.booms.push({x:M.x+s0.ox,y:M.y+s0.oy,t:0,r:.8+Math.random()*.7});burst(M.x+s0.ox,M.y+s0.oy,Math.random()<.5?'#ffd27a':'#ff7a3a',10);if(Math.random()<.25)PARTS.push({k:'smoke',x:M.x+s0.ox,y:M.y+s0.oy,vx:(Math.random()-.5),vy:-.4,life:1.6,max:1.6,r:.6});M.hit=.6;if(!M.dead)M.hp=Math.max(0,M.hp-1/TOT)}}
   C.shake=Math.max(C.shake,C.shells.length?.35:0);
   if(M.hp<=0&&!M.dead){M.dead=t;C.flash=.7;burst(M.x,M.y,'#ffb070',140);for(let k=0;k<36;k++){const a=Math.random()*6.283;PARTS.push({k:'smoke',x:M.x,y:M.y,vx:Math.cos(a)*(2+Math.random()*3),vy:Math.sin(a)*(2+Math.random()*3),life:3,max:3,r:1})}sfx('fanfare')}
   for(let i=C.booms.length-1;i>=0;i--){C.booms[i].t+=rdt;if(C.booms[i].t>.7)C.booms.splice(i,1)}
-  if(t>=34&&!M.dead){M.hp=0}
-  const hp=$('#cutHp'),hb=$('#cutHpB'),shl=$('#cutSh');if(hp){hp.hidden=t<15.5;hb.style.width=(M.hp*100)+'%'}if(shl){shl.hidden=t<15.5;shl.textContent=`Shells fired ${C.fired.toLocaleString()} / ${SHELLS_NEED.toLocaleString()}`}}
-function tqEnd(){const C=CUT;CUT=null;TQ_TEST=C.tester;cutUI(false);cam.x=C.cam0.x;cam.y=C.cam0.y;cam.z=C.cam0.z;clampCam();
+  if(t>=34&&!M.dead){M.hp=0;C.fired=C.need}
+  const hp=$('#cutHp'),hb=$('#cutHpB'),shl=$('#cutSh');if(hp){hp.hidden=t<15.5;hb.style.width=(M.hp*100)+'%'}if(shl){shl.hidden=t<15.5;shl.textContent=`Shells fired ${fmtN(C.fired)} / ${fmtN(shellsNeed())}`}}
+function tqEnd(){const C=CUT;CUT=null;TQ_TEST=C.tester;if(!C.tester){META.tqSeen=META.tqSeen||{};META.tqSeen[C.kind]=1;saveMeta()}cutUI(false);cam.x=C.cam0.x;cam.y=C.cam0.y;cam.z=C.cam0.z;clampCam();
   if(C.kind===1){
     if(!C.tester&&tqState()<1)setTq(1);
     tqLost()}
   else{
-    if(!C.tester){setTq(2);for(const b of S.bs.values())if(b.t==='artillery')b.n=Math.max(0,(b.n||0)-100)}
+    if(!C.tester){setTq(2);META.tqK=META.tqK||{};META.tqK[CUR]=tqKills()+1;saveMeta();
+      // the shells this kill used come out of the batteries, fullest first
+      let need=C.need;const bats=[...S.bs.values()].filter(b=>b.t==='artillery'&&!b.bp).sort((a,b)=>(b.n||0)-(a.n||0));for(const b of bats){if(need<=0)break;const u=Math.min(b.n||0,need);b.n=(b.n||0)-u;need-=u}}
     S.relics=S.relics||[];const fang=!C.tester&&!S.relics.includes('slayer');if(fang)S.relics.push('slayer');const lrune=!C.tester&&voyN()>=1?runeGrant('l'):null;
     const spot=C.tester?null:tqRemainsSpot(C.mon.x,C.mon.y);if(spot&&!C.tester){const r=place('remains',spot[0],spot[1],0,true);if(r&&typeof r==='object')r.bp=false}
-    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>Ten thousand shells, and it finally fell.</p>${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${lrune?`<p>From its hoard, a Legendary rune: <strong>${runeName(lrune)}</strong>.</p>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
+    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>${fmtN(C.need)} shells, and it finally fell. It will be back when a Bore next reaches the heart, harder to kill: ${fmtN(shellsNeed())} shells next time.</p>${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${lrune?`<p>From its hoard, a Legendary rune: <strong>${runeName(lrune)}</strong>.</p>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
     if(!C.tester)setTimeout(heartReward,600)}}
 function tqLost(){openModal(`<span class="eyebrow">Deep Core Bore</span><h1>The moon is lost</h1><p>The Tarrasque crushed the Core and slid back into the deep. Nothing we built could stop it.</p><p>You can <strong>Ascend</strong> and start fresh on a new moon, with your Starseeds as usual. There, we’ll have artillery ready to develop.</p><p>Or you can <strong>turn back time</strong> to just before the Bore reached the heart and keep this moon. The Bore drops back a stage, and Artillery is yours to build right here.</p>
       <div class="actions">${TQ_TEST?'<button class="btn primary" data-tq="win">Back to the game (tester run)</button>':'<button class="btn primary" data-tq="asc">Ascend</button><button class="btn" data-tq="back">Turn back time</button>'}</div>`);TQ_PEND=TQ_TEST?0:1}

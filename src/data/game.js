@@ -78,7 +78,7 @@ const B={
   collector:{n:'Prism Collector',cost:{prism:12,lens:30,steel:20},gen:400,w:3,d:'A 3×3 field of prisms. Up to 400 kW in daylight and a quarter of that at night. Solar adds up: +25% for every grid tier, +20% for every solar building touching it (up to +200%), and +1% for every Lattice core in orbit.'},
   relay:{n:'Pulse Relay',cost:{steel:10,circuit:10,lens:4},pw:30,d:'A forward base for construction. Blueprints closer to this relay than to the Core are built by pulses launched from here. Pulses crawl at 40% speed outside the starting area, so relays out there save a lot of waiting.'},
   assembler:{n:'Assembler',cost:{frame:20,circuit:40,motor:10},pw:150,dir:1,w:3,d:'A 3×3 factory for the advanced parts a Fabricator can’t make, starting with Processors and Servos. Feed it from any side; output leaves its bright edge.'},
-  refinery:{n:'Refinery',cost:{frame:30,steel:60,processor:10},pw:200,dir:1,w:3,d:'Crushes raw ore of any kind into Aether, the fuel of Reactors and rockets and the reason to Ascend. It starts at 1,000 ore per Aether and needs 1 ore less for every 1,000 Aether you have ever made, down to 50.'},
+  refinery:{n:'Refinery',cost:{frame:30,steel:60,processor:10},pw:200,dir:1,w:3,d:'Crushes raw ore of any kind into Aether, the fuel of Reactors and rockets and the reason to Ascend. It starts at 1,000 ore per Aether (3,000 after your first Voyage, and 1,000 more for each Voyage after that) and needs 1 ore less for every 1,000 Aether you have ever made, down to 5% of that.'},
   reactor:{n:'Aether Reactor',cost:{servo:20,processor:40,frame:60},gen:40000,burn:10,w:3,dir:1,d:'Burns one Aether every 10 seconds for 40 MW. Reactors like company: +25% for each other Reactor lined up against one of its sides, up to +100%. Takes Aether from any side. Each Aether burned leaves a husk, pushed out of its bright edge; if four pile up, it stops, so belt them away. Husks count triple toward Starseeds. Very rarely one leaves a Nova shard instead, which goes straight to storage.'},
   fusion:{n:'Fusion Reactor',cost:{iridium:3000,quantum:60,voidglass:600,slagcrete:2500,frame:800},gen:1000000,burn:20,w:5,d:'The heaviest power you can build: 1 GW from one Fusion cell every 20 seconds. It has to be lit first: igniting draws 200 MW for 20 seconds, then it runs as long as cells keep coming. Let it run dry and it cools, and has to be lit again. Takes Fusion cells from any side and holds 6.'},
   separator:{n:'Separator',cost:{frame:40,servo:20,composite:80,steel:200},pw:400,dir:1,w:3,d:'Sifts Starsand into what’s hidden in it. Takes 1,000 Starsand and, 20 seconds later, sends a mixed stream out of three slots on its bright edge: about 10% Rare earth, plus ferrite, cuprite, silica and Slag. Sort it with Sorters; if any item can’t get out, the Separator stops.'},
@@ -238,7 +238,8 @@ const FRUNGS=[
   {kw:30000,n:'Forge Star',fuel:.15,d:'Burners run 15% hotter: 15% more power, burning fuel 15% faster.'},
   {kw:120000,n:'Crucible',pow:.15,d:'Combustors, Turbine Halls and Aether Reactors make 15% more power.'}
 ];
-function frung(i){if(i<FRUNGS.length)return FRUNGS[i];const k=i-FRUNGS.length+1,f=k%2===1;return{kw:120000*Math.pow(3,k),n:'Furnace '+(i+1),[f?'fuel':'pow']:.1,d:f?'Burners run 10% hotter: more power, burning fuel faster.':'Burners make 10% more power.'}}
+// from tier 6 on, every tier does both: burners make 10% more power, and run 10% hotter (more power again, fuel burning 10% faster)
+function frung(i){if(i<FRUNGS.length)return FRUNGS[i];const k=i-FRUNGS.length+1;return{kw:120000*Math.pow(3,k),n:'Furnace '+(i+1),pow:.1,fuel:.1,d:'Burners make 10% more power and run 10% hotter: more power again, burning fuel 10% faster.'}}
 // Crowns: tiers for Lattice cores in orbit. Each one earns a Crown point for the Crown upgrades below.
 const CROWN_REQ=[5,10,25,50,100];
 function crownReq(i){return i<CROWN_REQ.length?CROWN_REQ[i]:100*Math.pow(2,i-CROWN_REQ.length+1)}
@@ -432,7 +433,14 @@ const NUP={
 // Past the named rungs the ladder alternates: machines +8%, then conveyors +5%, ×3 power each tier
 function rung(i){if(i<RUNGS.length)return RUNGS[i];const k=i-RUNGS.length,kw=486000*Math.pow(3,k+1);
   return k%2===0?{kw,n:'Overclock '+(5+k/2),oc:.08,d:'Every machine works 8% faster.'}:{kw,n:'Flow '+((k+1)/2),belt:.05,d:'Conveyors and Crossings move items 5% faster.'}}
-function fmtW(kw){return kw>=1e6?(kw/1e6).toFixed(2)+' GW':kw>=1000?(kw/1000).toFixed(kw>=1e4?1:2)+' MW':Math.round(kw)+' kW'}
+// Numbers everywhere use one style: three significant digits and a suffix, cut down rather than rounded up
+// (so 9,999 of 10,000 never reads as 10.0K / 10.0K). Below 1,000, whole numbers as they are.
+const NSUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td'];
+function sig3(v){const d=v>=100?0:v>=10?1:2,m=Math.pow(10,d);return (Math.floor(v*m+1e-9)/m).toFixed(d)}
+function fmtN(n){n=Number(n)||0;const ng=n<0?'-':'';n=Math.abs(n);if(n<1000)return ng+String(Math.floor(n));let i=0;while(n>=1000&&i<NSUF.length-1){n/=1000;i++}return ng+sig3(n)+NSUF[i]}
+// power is kept in kW; past gigawatts come terawatts, petawatts, exawatts, zettawatts, yottawatts, ronnawatts, quettawatts
+const WSUF=['kW','MW','GW','TW','PW','EW','ZW','YW','RW','QW'];
+function fmtW(kw){kw=Number(kw)||0;const ng=kw<0?'-':'';kw=Math.abs(kw);let i=0;while(kw>=1000&&i<WSUF.length-1){kw/=1000;i++}return ng+(i===0&&kw<100?(kw>=10?kw.toFixed(1):kw.toFixed(2)).replace(/\.?0+$/,''):sig3(kw))+' '+WSUF[i]}
 const BOLT='<svg viewBox="0 0 12 12"><path d="M7 0 1.5 7H5.5L4.5 12 10.5 4.5H6.5Z" fill="#f3c25a"/></svg>';
 const TOOLS=['inspect','select','blueprints','belt','junction','drill','smelter','foundry','fab','fab2','splitter','sorter','batcher','stock','combustor','deepdrill','solar','filmarray','uplink','ring','turbine','collector','capacitor','relay','assembler','refinery','reactor','fusion','market','elevator','matrioshka','artillery','bore','dock','starship','separator','incinerator','railterm','rail','spaceport','remove'];
 // Dense items (Compression, from ascension 3): 5 of an item pack into 1 dense item worth 2
@@ -446,4 +454,4 @@ const DENSE_OF={},PACK_OF={},CRYS_OF={},BASE_OF={};
 // Late-game buildings stay out of the bar until ascension 2
 const LATE_T=['separator','incinerator','railterm','rail','spaceport','elevator','bore','starship'];
 
-export {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,opp,rung};
+export {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,fmtN,opp,rung};
