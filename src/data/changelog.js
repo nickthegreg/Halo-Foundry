@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:114,date:'2026-12-11',title:'Bigger fuel tanks',items:[
+    'Barge Docks hold more carbon in compressed modes: 200 loose, 400 Dense, 800 Packed and 1,600 Crystal. Crystal long-range runs need 400 carbon, more than the old 200 tank could hold, so they never launched. Now a full tank covers four runs in any mode.'
+  ]},
   {n:113,date:'2026-12-10',title:'Big numbers, the Tarrasque returns, and more',items:[
     'Numbers everywhere now use one style: three significant figures with K, M, B, T, Qa and so on, including the resource bar (hold or hover a chip for the exact count).',
     'Power scales past gigawatts: TW, PW, EW, ZW and beyond.',
