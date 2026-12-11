@@ -1,4 +1,5 @@
 // Voyage: the second prestige tier. Build a Starship, leave for a new star, start again with Starcharts.
+import {fmtN} from './game.js';
 
 // Star types. solar/day/patches/rich/seeds multiply the usual; ast = how often asteroids pass and land.
 export const STARS={
@@ -68,3 +69,21 @@ export const AST_KINDS={
   glass:{n:'Glassy',mix:{silica:5,cuprite:2,starsand:2}},
   void:{n:'Void',mix:{voidstone:3,iridium:2,ferrite:2}}
 };
+
+// ---------- Supernova: the third tier ----------
+// Unlock: Voyage 3 or later and 2,500 Starcharts earned since the last Supernova (counting the ones a Voyage from this
+// moon would pay). Build and charge the Star Lance, and the star goes Supernova for Stardust.
+export const SN_VOY=3,SN_CHARTS=2500,SN_DIV=25;
+// The Remnant: what Stardust buys. Fire upgrades have no cap and double in price each level; Memory upgrades decide
+// what survives the next Supernova.
+export const REMNANT={
+  seedfire:{br:'Fire',n:'Seedfire',max:999,cost:L=>Math.pow(2,L),d:'Every Starseed you earn is doubled, again for each level.',eff:L=>`Starseeds ×${fmtX(Math.pow(2,L))}`},
+  kindling:{br:'Fire',n:'Kindling',max:999,cost:L=>Math.pow(2,L),d:'Machines, drills and conveyors work 25% faster per level, multiplied on top of every other bonus.',eff:L=>`Speed ×${fmtX(Math.pow(1.25,L))}`},
+  hearthfire:{br:'Fire',n:'Hearthfire',max:999,cost:L=>Math.pow(2,L),d:'All power ×1.5 per level, multiplied on top of every other bonus.',eff:L=>`Power ×${fmtX(Math.pow(1.5,L))}`},
+  chartfire:{br:'Fire',n:'Chartfire',max:999,cost:L=>2*Math.pow(2,L),d:'Every Voyage pays 50% more Starcharts per level, multiplied.',eff:L=>`Starcharts ×${fmtX(Math.pow(1.5,L))}`},
+  dustfire:{br:'Fire',n:'Dustfire',max:999,cost:L=>3*Math.pow(2,L),d:'Your next Supernovas pay 25% more Stardust per level, multiplied.',eff:L=>`Stardust ×${fmtX(Math.pow(1.25,L))}`},
+  helmecho:{br:'Memory',n:'Helm echo',max:5,cost:L=>3*(L+1),d:'When you go Supernova, you keep 20% of each Helm upgrade’s levels per level of this (rounded down). At level 5 the Helm survives whole.',eff:L=>`Keep ${20*L}% of the Helm`},
+  afterglow:{br:'Memory',n:'Afterglow',max:10,cost:L=>2+2*L,d:'Every Voyage, and the first moon after a Supernova, starts with Starseeds already banked: 1% per level of all the Starseeds you earned on the run before.',eff:L=>`${L}% head start`},
+  shipmem:{br:'Memory',n:'Starship memory',max:1,cost:()=>8,d:'The Starship plans are yours from the start of every Voyage and every Supernova cycle, so you never buy them in the Starseed shop again.',eff:L=>L?'Owned':'Not owned'}
+};
+function fmtX(x){return x>=1000?fmtN(Math.round(x)):x>=10?(Math.round(x*10)/10).toString():(Math.round(x*100)/100).toString()}

@@ -236,7 +236,8 @@ body[data-biome="winter"] .sheet,body[data-biome="winter"] .card{border-color:rg
 
 /* tabs, guide text and FAQ */
 .seg.tabs{position:sticky;top:-20px;z-index:2;background:var(--panel-solid);padding:8px 0;margin:-8px 0}
-.seg.tabs button{min-height:38px;font-size:13px;padding:0 4px}
+.seg.tabs{flex-wrap:wrap}
+.seg.tabs button{min-height:38px;font-size:13px;padding:0 8px;flex:1 1 auto}
 p.guide{font-size:14px;line-height:1.4;margin:4px 0}
 .faq{background:rgba(255,255,255,.04);border-radius:12px;padding:0 12px;margin:6px 0}
 .faq summary{cursor:pointer;padding:11px 0;font-size:14.5px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}

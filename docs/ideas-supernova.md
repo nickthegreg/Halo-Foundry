@@ -1,6 +1,6 @@
 # Supernova: the third tier (design, 2026-12-10)
 
-Not built yet. Companion doc: `docs/ideas-automation.md` (Autopilot), which Supernova leans on.
+Built in update 115 (Fire and Memory branches; the Reach branch, Colonies and Old roads are still to come). Companion doc: `docs/ideas-automation.md` (Autopilot), which Supernova leans on.
 
 ## Why now
 

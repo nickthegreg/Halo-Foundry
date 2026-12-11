@@ -1,6 +1,12 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:115,date:'2026-12-11',title:'Supernova',items:[
+    'A third tier above the Voyage. From Voyage 3, with 2,500 Starcharts earned since your last Supernova, you can build the Star Lance: a six-charge megaproject fed with Helium-3, Fusion cells, Quantum chips, Lattice cores and Iridium.',
+    'Fire it and your star goes Supernova. Voyages, roads, the Helm and Starcharts reset (so you’re back to Normal mode), and you gather Stardust. Relics, runes, achievements and blueprints stay.',
+    'Spend Stardust in the Remnant (Ascension → Supernova): uncapped Fire upgrades that double Starseeds, and multiply speed, power, Starcharts and Stardust, plus Memory upgrades that keep part of the Helm, bank a head start of Starseeds, and give you the Starship plans for free.',
+    'Ascension tabs now wrap onto a second row on narrow screens instead of running off the edge.'
+  ]},
   {n:114,date:'2026-12-11',title:'Bigger fuel tanks',items:[
     'Barge Docks hold more carbon in compressed modes: 200 loose, 400 Dense, 800 Packed and 1,600 Crystal. Crystal long-range runs need 400 carbon, more than the old 200 tank could hold, so they never launched. Now a full tank covers four runs in any mode.'
   ]},

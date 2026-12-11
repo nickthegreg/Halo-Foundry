@@ -94,6 +94,7 @@ const B={
   bore:{n:'Deep Core Bore',cost:{steel:5000,slagcrete:3000,motor:800,servo:500},pw:300000,w:5,dir:1,d:'A shaft into the moon’s mantle, sunk in 6 stages. Belt in each stage’s materials on any side but its bright edge. As it goes down it brings up things found nowhere else, each from its own colour-marked slot on the bright edge: Heavy metal, then Magma glass (stage 3) and Helium-3 (stage 5), faster with each stage. The last stage reaches the moon’s heart. One per moon.'},
   dock:{n:'Barge Dock',cost:{steel:300,motor:60,frame:40,circuit:200},pw:2000,w:3,dir:1,d:'Sends barges to mine passing asteroids. Build it hanging off the moon’s edge; the nearer its asteroid, the quicker each trip. Burns 10 carbon a trip.'},
   starship:{n:'Starship',cost:{composite:3000,slagcrete:3000,frame:1500,processor:800},pw:500000,w:5,d:'The ship that leaves this star behind. Built on a launch pad in 5 belt-fed stages: Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite, more for each stage. When the last stage is in, choose your road and launch. Only your Relics, achievements and blueprints come along. One per moon; unlocked by the Starship plans in the Starseed shop.'},
+  lance:{n:'Star Lance',cost:{composite:8000,slagcrete:8000,frame:3000,processor:2000},pw:2000000,w:5,d:'A spear of light aimed at your sun. Built in 6 belt-fed stages: Helium-3 from a Bore that has reached the heart, Fusion cells, Quantum chips, Lattice cores and Iridium, more for each stage. When the last stage is charged, the star goes Supernova: your Voyages, roads, Helm and Starcharts reset, and you gather Stardust for the Remnant.'},
   wreck:{n:'Wreck',cost:{steel:150,gear:200,circuit:120,motor:40,processor:20,frame:10},w:2,nobuild:1,d:'What’s left of someone else’s foundry. Remove it to salvage its parts.'},
   market:{n:'Market Uplink',cost:{frame:40,circuit:200,motor:30},pw:500,w:5,d:'Your link to buyers across the system. Clients post contracts here: belt in what they ask for, from any side, and they pay in Starseeds plus a bonus. Now and then the Patron offers a commission: a huge order of top-tier parts, often dense, that pays a Relic. Regulars remember you and come back with bigger orders, and a timed contract turns up every hour. Anything the contracts don’t need goes on to the Core. One per moon.'},
   compressor:{n:'Compressor',cost:{steel:20,circuit:20,motor:4},pw:60,dir:1,d:'Packs 5 worth of an item into 1 dense item (worth 2), or 20 worth into 1 packed item (worth 4), or unpacks dense and packed items back to plain ones. Takes items from the back and sides, sends them out of the bright edge.'},
@@ -211,6 +212,7 @@ const MISSIONS={
 const MEGA={
   elevator:{n:'Space Elevator',stages:8,grow:1.3,need:{slagcrete:1500,magnet:600,composite:800,voidglass:600},eff:L=>`Launches burn ${6*L}% less Aether`},
   matrioshka:{n:'Matrioshka Core',stages:5,grow:1.5,need:{lattice:200,quantum:80,processor:1500,voidglass:1200,iridium:400},eff:L=>`Orbital research +${20*L}%`+(L?', and it keeps going while you’re away at 10%':'')+(L>=5?'. Complete: +4 hours offline on every moon from now on':'')},
+  lance:{n:'Star Lance',stages:6,grow:1.6,need:{he3:2000,fusion:400,quantum:400,lattice:500,iridium:5000},eff:L=>L>=6?'Charged and ready to go Supernova':`${L} of 6 charges`},
   starship:{n:'Starship',stages:5,grow:1.5,need:{iridium:1500,fusion:150,quantum:150,lattice:200,composite:4000},eff:L=>L>=5?'Ready to Voyage':`Hull ${L} of 5 built`},
   bore:{n:'Deep Core Bore',stages:6,grow:1.5,need:{steel:3000,motor:400,slagcrete:1500,voidcell:80},eff:L=>L>=6?'Reached the heart: Heavy metal, Magma glass and Helium-3 at full flow, out of three sides':`Brings up ${BORE_OUT.filter(o=>L>=o[1]).map(o=>o[0]==='heavy'?'Heavy metal':o[0]==='magma'?'Magma glass':'Helium-3').join(', ')||'nothing yet'}`}
 };
@@ -442,7 +444,7 @@ function fmtN(n){n=Number(n)||0;const ng=n<0?'-':'';n=Math.abs(n);if(n<1000)retu
 const WSUF=['kW','MW','GW','TW','PW','EW','ZW','YW','RW','QW'];
 function fmtW(kw){kw=Number(kw)||0;const ng=kw<0?'-':'';kw=Math.abs(kw);let i=0;while(kw>=1000&&i<WSUF.length-1){kw/=1000;i++}return ng+(i===0&&kw<100?(kw>=10?kw.toFixed(1):kw.toFixed(2)).replace(/\.?0+$/,''):sig3(kw))+' '+WSUF[i]}
 const BOLT='<svg viewBox="0 0 12 12"><path d="M7 0 1.5 7H5.5L4.5 12 10.5 4.5H6.5Z" fill="#f3c25a"/></svg>';
-const TOOLS=['inspect','select','blueprints','belt','junction','drill','smelter','foundry','fab','fab2','splitter','sorter','batcher','stock','combustor','deepdrill','solar','filmarray','uplink','ring','turbine','collector','capacitor','relay','assembler','refinery','reactor','fusion','market','elevator','matrioshka','artillery','bore','dock','starship','separator','incinerator','railterm','rail','spaceport','remove'];
+const TOOLS=['inspect','select','blueprints','belt','junction','drill','smelter','foundry','fab','fab2','splitter','sorter','batcher','stock','combustor','deepdrill','solar','filmarray','uplink','ring','turbine','collector','capacitor','relay','assembler','refinery','reactor','fusion','market','elevator','matrioshka','artillery','bore','dock','starship','lance','separator','incinerator','railterm','rail','spaceport','remove'];
 // Dense items (Compression, from ascension 3): 5 of an item pack into 1 dense item worth 2
 const DENSE_EX=['aether','ember','nova','husk'];
 // Packed (second level): 20 → 1 packed item worth 4
@@ -452,6 +454,6 @@ const DENSE_OF={},PACK_OF={},CRYS_OF={},BASE_OF={};
   for(const k of base){const d='P_'+k;PACK_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Packed '+low(k),s:'packed '+ITEMS[k].s,dense:k,tier:2};ITEM_ORDER.push(d)}
   for(const k of base){const d='C_'+k;CRYS_OF[k]=d;BASE_OF[d]=k;ITEMS[d]={n:'Crystal '+low(k),s:'crystal '+ITEMS[k].s,dense:k,tier:3};ITEM_ORDER.push(d)}}
 // Late-game buildings stay out of the bar until ascension 2
-const LATE_T=['separator','incinerator','railterm','rail','spaceport','elevator','bore','starship'];
+const LATE_T=['separator','incinerator','railterm','rail','spaceport','elevator','bore','starship','lance'];
 
 export {seedG,MEGA,BORE_OUT,STARLIGHT,DENSE_OF,PACK_OF,CRYS_OF,BASE_OF,ORB,ORB_REP,ROCKET,ROCKET_T,MISSIONS,RING_MS,LATE_T,CROWN,crownReq,EVERY_ITEMS,EVERY_N,RARITY,FX_TEXT,relicText,MODS,CHALLENGES,SS,TRICKLE,RELICS,NUP,CMD,FRUNGS,constReq,frung,TECH,REPEAT,B,BELT_V,BOLT,CORE_GEN,CX,CY,DAY_LEN,DIRS,H,ITEMS,ITEM_ORDER,MS,ORE_COL,ORE_KEYS,ORE_P,PET_GOAL,RECIPES,RUNGS,SAVE_KEY,SMELT,SMELT_T,SP,TOOLS,TUT,W,fmtW,fmtN,opp,rung};
