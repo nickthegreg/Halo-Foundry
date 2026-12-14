@@ -1,6 +1,12 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:116,date:'2026-12-14',title:'Saves',items:[
+    'Menu → Settings → Saves replaces Save code. Everything it makes holds your whole game: all three slots, runes, challenge wins, daily bests, blueprints and settings. The old code only carried one slot.',
+    'Save to a file and Load a file, to keep a backup on your phone or computer.',
+    'Automatic backups: one when you open the game, one every hour you play, and one before every Voyage and Supernova. The last 8 are kept, and you can restore any of them.',
+    'Cloud save (switching on shortly): a private code that keeps your game online and lets you pick it up on another device. If two devices both change the game, you choose which to keep.'
+  ]},
   {n:115,date:'2026-12-11',title:'Supernova',items:[
     'A third tier above the Voyage. From Voyage 3, with 2,500 Starcharts earned since your last Supernova, you can build the Star Lance: a six-charge megaproject fed with Helium-3, Fusion cells, Quantum chips, Lattice cores and Iridium.',
     'Fire it and your star goes Supernova. Voyages, roads, the Helm and Starcharts reset (so you’re back to Normal mode), and you gather Stardust. Relics, runes, achievements and blueprints stay.',

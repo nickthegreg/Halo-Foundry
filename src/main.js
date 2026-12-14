@@ -4,6 +4,7 @@ import {genGalaxy,moonSeedMul,QUADS,BANDS,bandOf,SPECIALS,BIAS,GAL_RINGS} from '
 import {FIRST_STEPS,HOWTO,FAQ} from './data/guide.js';
 import {STARS,PATHS,VOY_THIN,HELM,AST_KINDS,IRID_PER_CHART,DOCK_UP,REMNANT,SN_VOY,SN_CHARTS,SN_DIV} from './data/voyage.js';
 import {LB_URL} from './data/leaderboard.js';
+import {packAll,unpack,isFull,writeAll,describe,listBackups,getBackup,backupNow,newKey,fmtKey,normKey,cloudState,setCloudState,newDev,cloudMeta,cloudGet,cloudPut,hash,gatherKeys} from './backup.js';
 import {RUNES,RUNE_LBL,RUNE_FAM} from './data/runes.js';
 import {CLIENTS,TIMED_SIZES,OBJECTIVES,OBJ_BONUS,OBJ_ALL,BANES,ACH} from './data/goals.js';
 import {EV,CANDY_UP} from './data/event.js';
@@ -96,11 +97,13 @@ function batUnits(b,k){let u=0;for(const f of batForms(k))u+=(b.st[f]||0)*worth(
 function batCap(){return 50*Math.pow(2,ssLv('bins'))*(orbDone('bulk')?2:1)}
 // ---------- account-wide profile (challenge results, challenge relics, daily bests) ----------
 const META_KEY='halo-foundry-meta';
+// Set while a backup is being written in, so nothing saves over it before the page reloads
+let RESTORING=false;
 const SLOT_KEYS=[SAVE_KEY,SAVE_KEY+'-s2',SAVE_KEY+'-s3'],DAILY_KEY=SAVE_KEY+'-daily',CH_KEY=SAVE_KEY+'-ch';
 let META=(()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')||{}}catch(_){return{}}})();
 META.ch=META.ch||{};META.crelics=META.crelics||[];META.daily=META.daily||{};
 let CUR=[...SLOT_KEYS,DAILY_KEY,CH_KEY].includes(META.last)?META.last:SAVE_KEY;
-function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(META))}catch(_){}}
+function saveMeta(){if(RESTORING)return;try{localStorage.setItem(META_KEY,JSON.stringify(META))}catch(_){}}
 function mode(){return (S&&S.mode)||'campaign'}
 function isCamp(){return mode()==='campaign'}
 function modList(){return S&&S.mods&&S.mods.length?S.mods:S&&S.mod?[S.mod]:[]}
@@ -1373,7 +1376,7 @@ function showStarPick(){
   <div class="ms" style="border:1px solid #ff9a5a"><div class="ms-unl"><b>Choose carefully. Roads stack.</b> Every road you take stays with you for good: take each once and you live with both. Take the same road twice and its effects double up. ${roadSummary()}</div></div>
   <div class="ms-list">${Object.keys(PATHS).map(k=>{const P=PATHS[k],n=roadLv(k)+1;return `<div class="ms cur"><div class="ms-top"><h4><span style="color:${P.col}">●</span> ${P.n}${n>1?' '+['','','II','III','IV'][Math.min(4,n)]:''}</h4><span class="st">${P.hard?`Hard · ×${Math.pow(2,n)} rewards`:'Gentler'}</span></div><div class="ms-unl">${P.d}${roadNext(k,n)}</div><button class="btn${P.hard?'':' primary'}" data-voy="${k}">Set course</button></div>`}).join('')}</div>
   <div class="actions"><button class="btn" data-ascopen>Not yet</button></div>`)}
-function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
+function doVoyage(k){if(!canVoyage()||!PATHS[k])return;save();backupNow('Before Voyage');
   const v=S.voy||{n:0,charts:0,total:0,helm:{}},got=voyCharts(),H=v.helm||{},hl=x=>H[x]||0;
   const nup={},DEEP_NUP=['bore','reach','thrift','cool','resonance','grant','echo','press','overpack'];for(const q in S.nup||{}){if(DEEP_NUP.includes(q))nup[q]=S.nup[q];else if(hl('novamem'))nup[q]=Math.floor((S.nup[q]||0)*.25*hl('novamem'))}
   const ss={};if(hl('packed'))ss.dense=2;if(snLv('shipmem'))ss.starship=1;const glow0=afterglow();
@@ -1388,7 +1391,7 @@ function doVoyage(k){if(!canVoyage()||!PATHS[k])return;
 
 
 // ---------- Supernova ----------
-function doSupernova(){if(!canNova())return;
+function doSupernova(){if(!canNova())return;save();backupNow('Before Supernova');
   const got=dustGain(),v=S.voy||{},E=snLv('helmecho'),H={};for(const k in v.helm||{}){const L=Math.floor((v.helm[k]||0)*.2*E);if(L>0)H[k]=L}
   const sn0=S.sn||{},sn={n:(sn0.n||0)+1,dust:(sn0.dust||0)+got,total:(sn0.total||0)+got,shop:sn0.shop||{},rv:Math.max(sn0.rv||0,voyN()),hist:[...(sn0.hist||[]),{voy:voyN(),charts:snCharts(),dust:got}]};
   const glow0=afterglow(),hv=k=>H[k]||0,nup={};for(const q in S.nup||{}){const L=Math.floor((S.nup[q]||0)*.25*hv('novamem'));if(L>0)nup[q]=L}
@@ -1784,7 +1787,7 @@ function showTitle(){
   <div class="sec-label">Challenges</div><p style="font-size:14px">Start from the tutorial with no bonuses and reach the goal under one rule. The first win in each earns that challenge’s own Legendary Relic, which works in every main game.</p><div class="ms-list">${Object.keys(CHALLENGES).map(id=>{const c=CHALLENGES[id],m=META.ch[id],cur=cd&&cd.ch===id;
     const sig=Object.keys(RELICS).find(k=>RELICS[k].sig===id);
     return row(c.n,m&&m.done?`Won${m.best?' · best '+fmtClock(m.best):''}`:cur?'In progress':'',c.d+` <strong>Goal:</strong> ${chGoalText(c)} Reward: <span style="color:${RARITY.l.col}">${RELICS[sig].n}</span> (${relicText(sig).replace(/\.$/,'').toLowerCase()})${m&&m.done?' ✓':''}.`,`<button class="btn${cur?' primary':''}" data-chal="${id}">${cur?'Continue':'Start'}</button>`)}).join('')}</div>
-  <div class="sec-label">More</div><div class="actions"><button class="btn" data-savecode>Save code</button><button class="btn" data-news>What's new</button><button class="btn" data-help>How to play</button></div>`;
+  <div class="sec-label">More</div><div class="actions"><button class="btn" data-savecode>Saves</button><button class="btn" data-news>What's new</button><button class="btn" data-help>How to play</button></div>`;
   openModal(h);
 }
 // Win or lose a challenge; finish the daily; called from the HUD tick
@@ -3556,7 +3559,7 @@ function showMenu(){
   ${testerOK()?`<div class="sec-label">Tarrasque · tester</div><div class="actions"><button class="btn" data-tqtest="1">Play encounter 1</button><button class="btn" data-tqtest="2">Play encounter 2</button></div><p class="desc">Tester runs change nothing: no buildings lost, no shells spent, no rewards.</p>`:''}
   ${testerOK()?`<div class="sec-label">Game speed · tester</div><div class="seg">${[1,2,3].map(v=>`<button data-speed="${v}" class="${speed===v?'on':''}">${v}×</button>`).join('')}</div>`:`<div class="sec-label">Tester access</div><form class="seg" id="testerForm"><input id="testerPw" type="password" autocomplete="off" placeholder="Password" aria-label="Tester password" style="flex:2;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--text);padding:0 12px;font:inherit"><button type="submit">Unlock</button></form><p id="testerMsg" style="font-size:13px">Unlocks game speed controls for testing.</p>`}
   <div class="sec-label">Save</div><p class="guide">Progress saves on this device every few seconds. A save code moves this game to another device.</p>
-  <div class="actions"><button class="btn" data-savecode>Save code</button><button class="btn" data-mm="title">Main menu</button></div>
+  <div class="actions"><button class="btn" data-savecode>Saves</button><button class="btn" data-mm="title">Main menu</button></div>
   <div class="actions"><button class="btn danger" data-reset>${isCamp()?'Start over':'Restart run'}</button></div>`;
   openModal(`<div class="card-head"><h3>Menu</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>${T}${h}`);
 }
@@ -3642,12 +3645,14 @@ elCard.addEventListener('click',e=>{
   else if(b.dataset.gogo){if(canAscend())doAscend(+b.dataset.gogo)}
   else if(b.hasAttribute('data-galaxy'))showGalaxy()
   else if(b.dataset.moon!==undefined){if(canAscend())doAscend(b.dataset.moon||null)}
-  else if(b.hasAttribute('data-savecode'))showSaveCode();
+  else if(b.hasAttribute('data-savecode'))showSaves();
+  else if(savesClick(b)){}
   else if(b.hasAttribute('data-bneck')){bneck=!bneck;try{localStorage.setItem('halo-foundry-bneck',bneck?'1':'0')}catch(_){}showMenu()}
   else if(b.hasAttribute('data-copycode')){const o=$('#codeOut'),v=o.value;if(!v.startsWith('HF'))return;const sel=()=>{o.focus();o.select();showToast('Code selected. Copy it from here.')};try{navigator.clipboard.writeText(v).then(()=>showToast('Save code copied'),sel)}catch(_){sel()}}
   else if(b.hasAttribute('data-loadcode')){const v=$('#codeIn').value.trim(),m=$('#codeMsg');if(!v){m.textContent='Paste a save code first.';return}
     if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();b.textContent='Tap again to replace this game';return}
-    decodeSave(v).then(d=>{if(!d||!d.v||d.seed==null)throw 0;d.fromCode=1;start(d);save();closeModal();showToast('Game loaded')}).catch(()=>{m.textContent='That code could not be read. Check that it was copied in full.';b.textContent='Load this game';b._arm=0})}
+    if(isFull(v)){unpack(v).then(d=>restoreFull(d,'Before loading a code')).catch(()=>{m.textContent='That code could not be read. Check that it was copied in full.';b.textContent='Load this code';b._arm=0});return}
+    decodeSave(v).then(async d=>{if(!d||!d.v||d.seed==null)throw 0;await backupNow('Before loading a code');d.fromCode=1;start(d);save();closeModal();showToast('Game loaded')}).catch(()=>{m.textContent='That code could not be read. Check that it was copied in full.';b.textContent='Load this code';b._arm=0})}
   else if(b.hasAttribute('data-bpclip'))startPaste(CLIP);
   else if(b.dataset.bpuse!=null){const x=loadBPS()[+b.dataset.bpuse];if(x)startPaste(x.L)}
   else if(b.dataset.bpdel!=null){if(Date.now()-(b._arm||0)<3000){const a=loadBPS();a.splice(+b.dataset.bpdel,1);storeBPS(a);showBlueprints()}else{b._arm=Date.now();b.textContent='Tap again'}}
@@ -4216,16 +4221,82 @@ async function decodeSave(code){
   if(code.startsWith('HF1:'))return JSON.parse(new TextDecoder().decode(u));
   throw new Error('bad');
 }
-function showSaveCode(){
-  openModal(`<div class="card-head"><h3>Save code</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>
-  <p>Copy this code to carry your game to another device, the offline file, or another browser.</p>
-  <textarea id="codeOut" class="code" rows="4" readonly>Making your code…</textarea>
-  <button class="btn primary" data-copycode>Copy code</button>
-  <div class="sec-label">Load a game</div>
-  <textarea id="codeIn" class="code" rows="4" placeholder="Paste a save code here"></textarea>
-  <button class="btn danger" data-loadcode>Load this game</button><p id="codeMsg" style="font-size:14px">Loading replaces the game on this device.</p>`);
-  encodeSave().then(c=>{const o=$('#codeOut');if(o)o.value=c});
+// ---------- Saves: cloud, files, automatic backups and codes (logic in backup.js) ----------
+const CLOUD_URL=LB_URL;   // cloud saves live on the same Worker as the Daily leaderboard
+const CLOUD={busy:false,msg:'',up:0,pend:null};
+function whenStr(at){return new Date(at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function agoStr(at){const s=(Date.now()-at)/1000;return s<50?'just now':s<3600?`${Math.max(1,Math.round(s/60))} min ago`:s<86400?`${Math.round(s/3600)} h ago`:'on '+whenStr(at)}
+function cloudErr(r){return r.error==='offline'?'Couldn’t reach the cloud. Check your connection and try again.':r.error==='old-server'?'Cloud saves aren’t switched on on the server yet.':r.error==='No save under that code'?'There’s no cloud save under that code. Check it and try again.':r.error}
+// Write a full backup in and reload (a backup of what's here now is made first)
+async function restoreFull(d,why){save();await backupNow(why||'Before loading a backup');RESTORING=true;writeAll(d.keys);location.reload()}
+function showSaves(){
+  const st=cloudState();
+  const cloud=!CLOUD_URL?'<p class="sub">Cloud saves aren’t available in this copy of the game.</p>':st?`<p>Cloud save is on. Your game saves to the cloud by itself every few minutes while you play. This is your cloud code: enter it on another device to play there. Keep it private, since anyone with the code can load or overwrite your save.</p>
+    <div class="cloudcode">${fmtKey(st.k)}</div><p id="cloudMsg" class="sub">${CLOUD.msg||(st.at?`Last saved to the cloud ${agoStr(st.at)}.`:'Not saved to the cloud yet.')}</p>
+    <div class="actions"><button class="btn primary" data-cloudsync>Save now</button><button class="btn" data-cloudcopy>Copy code</button></div><div class="actions"><button class="btn" data-cloudoff>Turn off on this device</button></div>`
+   :`<p>Keep your game safe online and carry it between devices. You get a private code; enter it on another device to pick up where you left off. While it’s on, your game saves to the cloud every few minutes.</p>
+    <button class="btn primary" data-cloudon>Turn on cloud save</button>
+    <p style="margin-top:14px">Have a cloud code from another device?</p><input id="cloudIn" class="code1" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-cloudlink>Load my cloud save</button><p id="cloudMsg" class="sub">${CLOUD.msg||''}</p>`;
+  openModal(`<div class="card-head"><h3>Saves</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>
+  <p class="guide">Your game saves on this device by itself. These keep it safe and let you move it. Every copy holds everything: all your save slots, runes, challenge wins, daily bests, blueprints and settings.</p>
+  <div class="sec-label">Cloud save</div>${cloud}
+  <div class="sec-label">Files</div><p>Save a backup file to your phone or computer, and load it on any device.</p><div class="actions"><button class="btn" data-savefile>Save to a file</button><button class="btn" data-loadfile>Load a file</button></div><input type="file" id="fileIn" accept=".hfsave,.txt,text/plain" hidden><p id="fileMsg" class="sub"></p>
+  <div class="sec-label">Automatic backups</div><div id="bakList"><p class="sub">Looking…</p></div>
+  <div class="sec-label">Save code</div><p>Copy this code to carry your game somewhere else, or paste a code below to load it. Older one-slot codes still work.</p>
+  <textarea id="codeOut" class="code" rows="3" readonly>Making your code…</textarea><button class="btn" data-copycode>Copy code</button>
+  <textarea id="codeIn" class="code" rows="3" placeholder="Paste a save code here" style="margin-top:12px"></textarea>
+  <button class="btn danger" data-loadcode>Load this code</button><p id="codeMsg" class="sub">Loading replaces the game on this device. A backup of it is made first.</p>`);
+  save();packAll().then(c=>{const o=$('#codeOut');if(o)o.value=c});
+  listBackups().then(list=>{const el=$('#bakList');if(!el)return;el.innerHTML=(list.length?list.map(b=>`<div class="bak"><div><b>${whenStr(b.at)}</b>${b.why!=='auto'?` · ${b.why}`:''}<br><span class="sub">${b.sum}</span></div><button class="btn" data-bakrestore="${b.id}">Restore</button></div>`).join(''):'<p class="sub">None yet.</p>')+'<p class="sub">One is made when you open the game, every hour you play, and before every Voyage and Supernova. The last 8 are kept on this device.</p>'});
+  const fi=$('#fileIn');if(fi)fi.onchange=()=>{const f=fi.files&&fi.files[0],m=$('#fileMsg');if(!f)return;f.text().then(async t=>{t=t.trim();
+    if(isFull(t)){const d=await unpack(t);CLOUD.pend={d,why:'Before loading a file'};m.innerHTML=`This file holds: ${describe(d.keys)}, saved ${whenStr(d.at)}.<br><button class="btn danger" data-pendok style="margin-top:8px">Replace this device’s game with it</button>`}
+    else if(/^HF[12]:/.test(t)){const d=await decodeSave(t);if(!d||d.seed==null)throw 0;CLOUD.pend={one:d};m.innerHTML=`This file holds one save slot.<br><button class="btn danger" data-pendok style="margin-top:8px">Load it into this slot</button>`}
+    else throw 0}).catch(()=>{m.textContent='That file isn’t a Halo Foundry save.'});fi.value=''};
 }
+function savesMsg(id,t){const m=$('#'+id);if(m)m.textContent=t}
+async function cloudOn(){
+  const st={k:newKey(),dev:newDev(),at:0,h:''};savesMsg('cloudMsg','Saving to the cloud…');save();
+  const keys=gatherKeys(),code=await packAll(keys),r=await cloudPut(CLOUD_URL,st.k,code,{dev:st.dev});
+  if(r.error){savesMsg('cloudMsg',cloudErr(r));return}
+  st.at=r.at;st.h=hash(JSON.stringify(keys));setCloudState(st);CLOUD.msg='';CLOUD.up=Date.now();sfx('fanfare');showSaves();showToast('Cloud save is on')}
+// Upload if anything changed since the last upload (force: overwrite a newer copy from another device)
+async function cloudSync(force){
+  const st=cloudState();if(!st||!CLOUD_URL||CLOUD.busy||RESTORING||CRASHED)return;CLOUD.busy=true;
+  try{save();const keys=gatherKeys(),h=hash(JSON.stringify(keys));if(!force&&h===st.h){CLOUD.up=Date.now();return 'same'}
+    const r=await cloudPut(CLOUD_URL,st.k,await packAll(keys),{dev:st.dev,prev:st.at,force});
+    if(r.error==='conflict'){cloudConflict(r);return 'conflict'}
+    if(r.error){CLOUD.msg=cloudErr(r);return 'error'}
+    const n=cloudState()||st;n.at=r.at;n.h=h;setCloudState(n);CLOUD.msg='';CLOUD.up=Date.now();return 'ok'}
+  finally{CLOUD.busy=false}}
+function cloudConflict(r){CLOUD.conflict=r;if(!elModal.hidden||CUT)return;
+  openModal(`<div class="card-head"><h3>Two versions of your game</h3></div><p>Your cloud save was changed on another device (${whenStr(r.at)}) since this device last saw it. Which one do you want to keep?</p><div class="actions"><button class="btn primary" data-cloudpull>Load the cloud save</button><button class="btn" data-cloudpush>Keep this device’s game</button></div><p class="sub">Either way, a backup of this device’s game is made first.</p>`)}
+// On opening the game: is the cloud copy newer than what this device last saw?
+async function savesBoot(){
+  try{const list=await listBackups();if(!list.length||Date.now()-list[0].at>30*60e3)await backupNow('auto')}catch(_){}
+  setInterval(()=>{if(!document.hidden)backupNow('auto')},60*60e3);
+  const st=cloudState();if(st&&CLOUD_URL){const r=await cloudMeta(CLOUD_URL,st.k);if(!r.error&&r.at&&r.at!==st.at&&r.dev!==st.dev)cloudConflict(r)}
+  setInterval(()=>{const c=cloudState();if(!c||document.hidden)return;if(CLOUD.conflict){cloudConflict(CLOUD.conflict);return}if(Date.now()-CLOUD.up>3*60e3)cloudSync()},30e3);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&cloudState()&&!CLOUD.conflict)cloudSync()});
+}
+// Two taps for anything that replaces the game here
+function arm(b,label){if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();b._lbl=b._lbl||b.textContent;b.textContent=label||'Tap again to confirm';return false}return true}
+function savesClick(b){const ds=b.dataset;
+  if(b.hasAttribute('data-cloudon')){cloudOn();return true}
+  if(b.hasAttribute('data-cloudsync')){savesMsg('cloudMsg','Saving…');cloudSync(false).then(r=>{if(r!=='conflict'){CLOUD.msg=r==='error'?CLOUD.msg:'';showSaves()}});return true}
+  if(b.hasAttribute('data-cloudcopy')){const st=cloudState();if(st)navigator.clipboard?.writeText(fmtKey(st.k)).then(()=>showToast('Cloud code copied'),()=>{});return true}
+  if(b.hasAttribute('data-cloudoff')){if(!arm(b,'Tap again: this device stops saving to the cloud'))return true;setCloudState(null);CLOUD.msg='';showSaves();showToast('Cloud save is off on this device. Your cloud copy stays under its code.');return true}
+  if(b.hasAttribute('data-cloudlink')){const k=normKey(($('#cloudIn')||{}).value);if(!k){savesMsg('cloudMsg','A cloud code is 20 letters and numbers, like ABCDE-12345-FGHJK-67890.');return true}
+    savesMsg('cloudMsg','Looking for your save…');cloudGet(CLOUD_URL,k).then(async r=>{if(r.error){savesMsg('cloudMsg',cloudErr(r));return}const d=await unpack(r.data);CLOUD.pend={d,why:'Before loading your cloud save',link:{k,at:r.at}};
+      const m=$('#cloudMsg');if(m)m.innerHTML=`Found it: ${describe(d.keys)}, saved ${whenStr(r.at)}.<br><button class="btn danger" data-pendok style="margin-top:8px">Replace this device’s game with it</button>`}).catch(()=>savesMsg('cloudMsg','That cloud save couldn’t be read.'));return true}
+  if(b.hasAttribute('data-pendok')){const P=CLOUD.pend;if(!P)return true;if(!arm(b,'Tap again to replace this device’s game'))return true;
+    if(P.one){backupNow('Before loading a file').then(()=>{P.one.fromCode=1;start(P.one);save();closeModal();showToast('Game loaded')});return true}
+    if(P.link)setCloudState({k:P.link.k,dev:newDev(),at:P.link.at,h:''});restoreFull(P.d,P.why);return true}
+  if(b.hasAttribute('data-cloudpull')){const st=cloudState();if(!st)return true;b.textContent='Loading…';cloudGet(CLOUD_URL,st.k).then(async r=>{if(r.error){showToast(cloudErr(r));return}const d=await unpack(r.data);st.at=r.at;st.h='';setCloudState(st);CLOUD.conflict=null;restoreFull(d,'Before loading your cloud save')});return true}
+  if(b.hasAttribute('data-cloudpush')){CLOUD.conflict=null;closeModal();backupNow('Before overwriting the cloud').then(()=>cloudSync(true)).then(r=>showToast(r==='ok'?'Saved to the cloud':CLOUD.msg||'Couldn’t save to the cloud'));return true}
+  if(b.hasAttribute('data-savefile')){save();packAll().then(code=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download=`halo-foundry-${new Date().toISOString().slice(0,10)}.hfsave`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);savesMsg('fileMsg','Saved. Keep the file somewhere safe, and use Load a file on any device to bring the game back.')});return true}
+  if(b.hasAttribute('data-loadfile')){const fi=$('#fileIn');if(fi)fi.click();return true}
+  if(ds.bakrestore){if(!arm(b,'Tap again to restore'))return true;getBackup(+ds.bakrestore).then(x=>unpack(x.code)).then(d=>restoreFull(d,'Before restoring a backup')).catch(()=>showToast('That backup couldn’t be read'));return true}
+  return false}
 // Two views: your frontier up close, or the whole moon with the asteroids passing around it
 function showMap(){
   const sp=isCamp()&&(isUnl('dock')||countOf('dock')||(S.ast&&S.ast.length));if(sp&&!TAB.map)TAB.map=countOf('dock')?'moon':'front';
@@ -4474,7 +4545,7 @@ function serialize(){
   const bs=[];for(const b of S.bs.values()){if(b.t==='core')continue;const a=[b.t,b.x,b.y,b.d];if(B[b.t].r)a.push(b.rm?'rm':b.ore);if(b.t==='fab'||b.t==='fab2'||b.t==='assembler')a.push(b.rec||0);if(b.t==='sorter')a.push(b.filter||0);if(b.t==='batcher')a.push(b.bp?{r:b.ratio}:{r:b.ratio,st:b.st,q:b.q});if(b.t==='splitter')a.push(b.pri==null?-1:b.pri);if(!b.bp){if(b.t==='stock')a.push({it:b.it,n:b.n});else if(b.t==='separator')a.push({n:b.n,oq:b.oq,nx:b.nx});else if(b.t==='spaceport')a.push({m:b.m,h:b.h,st:b.st,p:Math.round(b.p*1000)/1000,go:b.go});else if(b.t==='railterm')a.push({r:b.role,q:[...b.q,...b.sh.load],l:b.lab,dt:b.dest,f:b.flt})}if(B[b.t].burn&&!b.bp)a.push({f:b.fuel||0,e:Math.round((b.energy||0)*100)/100,m:b.ember||0,h:b.husk||0,i:b.t==='fusion'?Math.round((b.ign||0)*100)/100:undefined});if(b.bp){while(a.length<5)a.push(0);a.push(1)}if(b.t==='sorter'&&b.sd){while(a.length<6)a.push(0);a.push(b.sd)}bs.push(a)}
   return {v:1,wv:3,bpq:1,refined:S.refined||0,seed:S.seed,inv:S.inv,ms:S.ms,prog:S.prog,petals:S.petals,rsh:S.res,dr:S.dr,dch:S.dch,lr:S.lr||0,savedAt:Date.now(),charge:S.charge,gt:S.gt,gavg:S.gavg,ft:S.ft||0,favg:S.favg||0,lat:S.lat||0,aburn:S.aburn||0,crown:S.crown||{},crownBank:S.crownBank||0,crownSpent:S.crownSpent||0,llr:S.llr||0,cmd:S.cmd||{},cmdBank:S.cmdBank||0,cmdSpent:S.cmdSpent||0,asc:S.asc,dd2:1,ss:S.ss||{},nup:S.nup||{},relics:S.relics||[],relicPick:S.relicPick||null,msHold:S.msHold?1:0,irid:S.irid||0,voy:S.voy||null,sn:S.sn||null,landed:S.landed||[],ast:S.ast||[],astT:S.astT,landT:S.landT,astId:S.astId||0,starOffer:S.starOffer||null,starlight:S.starlight||0,sl:S.sl||{},boreWins:S.boreWins||0,ark:S.ark||{},arkN:S.arkN||0,mega:S.mega||{},past:S.past||[],gal:S.gal||null,mods:S.mods||[],moon:S.moon||null,stormWon:S.stormWon||0,stormLost:S.stormLost||0,arrLv:S.arrLv||0,banes:S.banes||[],banePick:S.banePick||null,ach:S.ach||{},mk:S.mk||null,mkRep:S.mkRep||{},mkTot:S.mkTot||0,mkComm:S.mkComm||0,mkCommSkip:S.mkCommSkip||0,mkTimed:S.mkTimed||0,mkHuge:S.mkHuge||0,mkB:S.mkB||{},mkSeed:S.mkSeed||0,obj:S.obj||null,objAll:S.objAll||0,relicRR:S.relicRR||0,relicExtra:S.relicExtra||0,relicExtraR:S.relicExtraR||0,orb:S.orb,free:S.free||{},ringWins:S.ringWins||0,trk:S.trk||{},dku:S.dku||{},xs:[...S.bs.values()].filter(b=>!b.bp&&XS[b.t]).map(b=>[b.t,b.x,b.y,XS[b.t].save(b)]),mode:mode(),mod:S.mod||null,ch:S.ch||null,daily:S.daily||null,dscore:S.dscore||0,dsrc:S.dsrc||{},dEnd:!!S.dEnd,chWon:!!S.chWon,chFail:!!S.chFail,chOffer:S.chOffer||null,chd:S.chd||{},up:S.up,time:S.time,flags:S.flags,unl:S.unl,rec:S.rec,seen:S.seen,speed,newT:S.newT,cam:{x:cam.x,y:cam.y,z:cam.z},rail:[...S.rail],dn:[...S.bs.values()].filter(b=>b.dn||b.t==='compressor'&&b.mode).map(b=>[b.x,b.y,b.t==='compressor'?b.mode:b.dn]),bs,res:resDiff()};
 }
-function save(){if(CRASHED)return;try{localStorage.setItem(CUR,JSON.stringify(serialize()))}catch(_){}if(S&&isCamp()&&JSON.stringify(META.cmd||{})!==JSON.stringify(S.cmd||{})){META.cmd=Object.assign({},S.cmd||{});saveMeta()}}
+function save(){if(CRASHED||RESTORING)return;try{localStorage.setItem(CUR,JSON.stringify(serialize()))}catch(_){}if(S&&isCamp()&&JSON.stringify(META.cmd||{})!==JSON.stringify(S.cmd||{})){META.cmd=Object.assign({},S.cmd||{});saveMeta()}}
 function load(){try{const s=localStorage.getItem(CUR);return s?JSON.parse(s):null}catch(_){return null}}
 function start(data,forceNew){
   statReset();relFresh();
@@ -4737,7 +4808,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},ascTab:t=>{TAB.asc=t;showAscension()},ascSeeds,dustGain,canNova,snOpen,runeSlots,voyN,snCharts,minDn,PARTS,worth,setDense,minDn,get TT(){return TT},accept,save,serialize,grantOffline,astLiveList,renderSheet,mkAccept,deliver,get STAT(){return STAT},dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},showSaves,cloudSync,ascTab:t=>{TAB.asc=t;showAscension()},ascSeeds,dustGain,canNova,snOpen,runeSlots,voyN,snCharts,minDn,PARTS,worth,setDense,minDn,get TT(){return TT},accept,save,serialize,grantOffline,astLiveList,renderSheet,mkAccept,deliver,get STAT(){return STAT},dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.
@@ -4767,6 +4838,7 @@ function boot(data){
   const sn=seenN();
   if(isNew||sn>=LATEST)markSeen();
   else setTimeout(()=>{const go=()=>{if(!elModal.hidden){setTimeout(go,1000);return}showNews(sn||LATEST-1)};go()},900);
+  setTimeout(()=>{savesBoot().catch(()=>{})},4000);
   requestAnimationFrame(t=>{lastT=t;frame(t)});
 }
 window.addEventListener('resize',()=>{resize()});
