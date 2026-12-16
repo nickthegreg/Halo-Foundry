@@ -38,8 +38,11 @@ const PARTS=[];
 const PART_SOFT=2400,PART_HARD=4000,LAUNCH_VIS=240,TRAIL_N=1700;let PCNT=0,PCNT0=0;
 // Settings → Performance: Light effects (fewer sparkles, no trails or halo reflections) and a frame-rate readout
 let FXLITE=false,SHOWFPS=false;try{FXLITE=localStorage.getItem('halo-foundry-fx')==='lite';SHOWFPS=localStorage.getItem('halo-foundry-fps')==='1'}catch(_){}
-function partRoom(soft){return PARTS.length<(FXLITE?(soft?500:1500):(soft?PART_SOFT:PART_HARD))}
-function launchVis(){return FXLITE?50:LAUNCH_VIS}
+// Photo mode (testers, Settings): lifts every effect budget, draws belt items in full at any zoom, renders at the
+// screen's full pixel density and can hide the HUD, so clips and screenshots look their best. It ends on its timer.
+let PHOTO=null,SHOT=0,PHOTO_CLEAN=true;
+function partRoom(soft){return PARTS.length<(PHOTO?(soft?9000:14000):FXLITE?(soft?500:1500):(soft?PART_SOFT:PART_HARD))}
+function launchVis(){return PHOTO?1500:FXLITE?50:LAUNCH_VIS}
 let FONTF='';function fontF(){return FONTF||(FONTF=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif')}
 function onScr(x,y,m){const M=(m||2)*cam.z,sx=w2sx(x),sy=w2sy(y);return sx>-M&&sy>-M&&sx<VW+M&&sy<VH+M}
 let hover=null, tapFx=null;
@@ -2905,12 +2908,12 @@ function drawBeltLayer(g,list,s,tm){
 // colour, so a big factory costs a few dozen draw calls instead of thousands. Only so many petals get a glow.
 function drawBeltItems(g,belts,z){
   const is=z*.44;let n=0;for(const q of belts)n+=q[0].items.length;if(!n)return;
-  let pg=0;const dots=is<7||n>5000,P=dots?new Map():null,r=Math.max(1.3,is*.38);
+  let pg=0;const dots=PHOTO?is<5:(is<7||n>5000),P=dots?new Map():null,r=Math.max(1.3,is*.38);
   for(const q of belts){const b=q[0],o=DIRS[b.d];
     for(const it of b.items){const p=it.p,e=DIRS[it.f],a=(1-p)*(1-p)*.5,c=p*p*.5,px=b.x+.5+e[0]*a+o[0]*c,py=b.y+.5+e[1]*a+o[1]*c,sx=w2sx(px),sy=w2sy(py);
       if(dots){const col=ITEM_TINT[BASE_OF[it.t]||it.t]||'#c8c0ea';let pa=P.get(col);if(!pa){pa=new Path2D();P.set(col,pa)}pa.moveTo(sx+r,sy);pa.arc(sx,sy,r,0,6.2832)}
       else g.drawImage(SPR[it.t],sx-is/2,sy-is/2,is,is);
-      if(pg<(FXLITE?0:300)&&(it.t==='petal'||BASE_OF[it.t]==='petal')){pg++;glow(px,py,.6,'#f3c25a',.4)}}}
+      if(pg<(FXLITE?0:PHOTO?1e9:300)&&(it.t==='petal'||BASE_OF[it.t]==='petal')){pg++;glow(px,py,.6,'#f3c25a',.4)}}}
   if(dots){g.lineWidth=Math.max(1,r*.35);g.strokeStyle='rgba(16,12,30,.7)';for(const [col,pa] of P){g.stroke(pa);g.fillStyle=col;g.fill(pa)}}
 }
 function makeBuildingIcons(){
@@ -2928,7 +2931,7 @@ function makeBuildingIcons(){
 // ================= camera / render =================
 const cv=$('#world'),ctx=cv.getContext('2d');
 let DPR=1,VW=0,VH=0;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=window.innerWidth;VH=window.innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px'}
+function resize(){VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(PHOTO?3:2,window.devicePixelRatio||1)*(SHOT||1);DPR=Math.min(DPR,Math.sqrt(40e6/Math.max(1,VW*VH)));cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px'}
 const w2sx=x=>(x-cam.x)*cam.z+VW/2,w2sy=y=>(y-cam.y)*cam.z+VH/2;
 const s2wx=x=>(x-VW/2)/cam.z+cam.x,s2wy=y=>(y-VH/2)/cam.z+cam.y;
 const ITEM_TINT={shell:'#d9a84a',iridium:'#c8d4f0',heavy:'#7a8296',magma:'#ff7a3a',he3:'#9fe8ff',quantum:'#ff7ad9',fusion:'#ffd27a',wafer:'#a7b0ee',film:'#3d66d0',composite:'#aab4cc',coil:'#e88a55',photonic:'#9fe8ff',lattice:'#c99bff',ferrite:'#e07a40',cuprite:'#3cc49c',silica:'#c8c0ea',carbon:'#8d7fc8',iron:'#b8c0d6',copper:'#e88a55',glass:'#9fdcf0',gear:'#a3abc0',wire:'#ec9a5e',circuit:'#3aa070',steel:'#7d88a6',lens:'#7fd6ea',motor:'#f08a3c',prism:'#ffd66e',petal:'#f3c25a',frame:'#8a94b0',processor:'#6fe0c0',servo:'#e08a3c',aether:'#c99bff',ember:'#ff6a3d',nova:'#e0c8ff',husk:'#6a5e7c',voidstone:'#6a4cd8',starsand:'#e0b866',rare:'#7ff0d0',slag:'#6a5e66',voidglass:'#8a6bff',slagcrete:'#8a8494',magnet:'#e04848',voidlens:'#a88bff',voidcell:'#8a6bff',gyro:'#f3c25a',hull:'#b8c0d6',guidance:'#72e3b2',kitf:'#ff6a6a',kitv:'#9a6bff',kits:'#f3c25a'};
@@ -2951,7 +2954,7 @@ function render(rdt){
   const wx0=Math.max(0,Math.floor(s2wx(0))),wy0=Math.max(0,Math.floor(s2wy(0))),wx1=Math.min(W,Math.ceil(s2wx(VW))),wy1=Math.min(H,Math.ceil(s2wy(VH)));
   if(wx1>wx0&&wy1>wy0){
     const c0=Math.floor(wx0/CH),c1=Math.floor((wx1-1)/CH),r0=Math.floor(wy0/CH),r1=Math.floor((wy1-1)/CH);
-    chunkBudget=3;CHUNK_MAX=Math.max(40,(c1-c0+1)*(r1-r0+1)*2+8);g.imageSmoothingEnabled=true;const li=chunkLv(z);
+    chunkBudget=SHOT?999:3;CHUNK_MAX=Math.max(40,(c1-c0+1)*(r1-r0+1)*2+8);g.imageSmoothingEnabled=true;const li=chunkLv(z);
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const c=chunkCv(cx,cy,li),sx=w2sx(cx*CH),sy=w2sy(cy*CH),sz=CH*z+.6;if(c)g.drawImage(c,sx,sy,sz,sz);else{g.fillStyle=BI().base;g.fillRect(sx,sy,sz,sz)}}
   }
   if(wx1>wx0&&wy1>wy0)drawOreLive(g,z,wx0,wy0,wx1,wy1);
@@ -2988,7 +2991,7 @@ function render(rdt){
   for(const [x,y,r,col,a] of GL){const R=r*z,sx=w2sx(x),sy=w2sy(y);if(sx<-R||sy<-R||sx>VW+R||sy>VH+R)continue;g.globalAlpha=Math.min(1,a*gm);g.drawImage(glowFor(col,R*2),sx-R,sy-R,R*2,R*2)}
   g.globalAlpha=1;
   // Halo reflections: petals in orbit throw drifting mirror-ball light across the moon
-  const np=FXLITE?0:Math.min(220,Math.floor(S.petals*1.6));
+  const np=FXLITE?0:Math.min(PHOTO?900:220,Math.floor(S.petals*1.6));
   if(np){const L=mapLim(),amp=.13+.17*night+Math.min(.1,S.petals/2000),fr=v=>{const q=Math.sin(v)*43758.5453;return q-Math.floor(q)};
     for(let i=0;i<np;i++){const h1=fr(i*12.9898+1),h2=fr(i*78.233+2),h3=fr(i*37.719+3),rad=5+h1*L*1.15,a=h2*6.283+S.time*.03,x=CX+Math.cos(a)*rad,y=CY+Math.sin(a)*rad*.92,sx=w2sx(x),sy=w2sy(y),RR=z*(1.1+h3*2.4);
       if(sx<-RR||sy<-RR||sx>VW+RR||sy>VH+RR)continue;g.globalAlpha=amp*(.55+.45*Math.sin(S.time*1.6+i*2.1));g.drawImage(glowSpr(DISCO[i%5]),sx-RR,sy-RR,RR*2,RR*2)}
@@ -3004,7 +3007,7 @@ function render(rdt){
   }
   drawSpace(g,z);
   // one pass: age, move, draw what's on screen, and pack the survivors to the front (no splicing)
-  {const n0=PARTS.length;let j=0;PCNT0=Math.max(1,PCNT);PCNT=0;const trR=FXLITE?0:Math.min(26,TRAIL_N/(.7*PCNT0));
+  {const n0=PARTS.length;let j=0;PCNT0=Math.max(1,PCNT);PCNT=0;const trR=FXLITE?0:PHOTO?Math.min(60,6000/(.7*PCNT0)):Math.min(26,TRAIL_N/(.7*PCNT0));
   for(let i=0;i<n0;i++){const p=PARTS[i];p.life-=rdt;if(p.life<=0)continue;
     if(p.k==='smoke'){p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=1-rdt*.8;p.vy-=rdt*.15;PARTS[j++]=p;const k=1-p.life/p.max,R=z*(p.r+k*1.1),sx=w2sx(p.x),sy=w2sy(p.y);if(sx<-R||sy<-R||sx>VW+R||sy>VH+R)continue;
       g.globalCompositeOperation='source-over';g.globalAlpha=.16*(1-k)*(1-k);g.fillStyle='#cfc9dc';g.beginPath();g.arc(sx,sy,R,0,7);g.fill();g.globalAlpha=1;g.globalCompositeOperation='lighter';continue}
@@ -3039,7 +3042,7 @@ function render(rdt){
     g.strokeStyle=ok?'rgba(243,194,90,.9)':'rgba(255,115,120,.9)';g.lineWidth=2;g.strokeRect(w2sx(gx)+1,w2sy(gy)+1,w*z-2,w*z-2);
   }
   if(sel&&S.bs.has(sel.id)){g.strokeStyle='#f3c25a';g.lineWidth=2;g.setLineDash([6,4]);g.lineDashOffset=-S.time*12;rr(g,w2sx(sel.x)-2,w2sy(sel.y)-2,sel.w*z+4,sel.w*z+4,z*.2);g.stroke();g.setLineDash([]);if(B[sel.t].r)reachRect(g,sel.x,sel.y,drillR(sel.t),sel.w)}
-  if(SHOWFPS)drawPerf(g);
+  if(SHOWFPS&&!SHOT)drawPerf(g);if(PHOTO&&PHOTO.until&&Date.now()>PHOTO.until)photoEnd();
   if(tapFx){tapFx.t-=rdt;if(tapFx.t<=0)tapFx=null;else{g.strokeStyle=tapFx.c;g.globalAlpha=tapFx.t/.4;g.lineWidth=2;const k=(1-tapFx.t/.4)*z*.25;g.strokeRect(w2sx(tapFx.x)-k,w2sy(tapFx.y)-k,z+2*k,z+2*k);g.globalAlpha=1}}
 }
 // the frame-rate readout, top left under the power and grid boxes
@@ -3048,7 +3051,19 @@ function drawPerf(g){const now=performance.now();if(now-perfYT>1000){perfYT=now;
   const t=`${Math.round(PERF.fps)} fps · sim ${PERF.sim.toFixed(1)} ms · draw ${PERF.ren.toFixed(1)} ms · ${PARTS.length} sparks · ${fmtN(S.bs.size)} building${S.bs.size===1?'':'s'}`;
   g.font=`600 12px ${fontF()}`;const w=g.measureText(t).width+16,y=perfY;g.fillStyle='rgba(12,10,24,.72)';rr(g,8,y,w,22,8);g.fill();
   g.fillStyle=PERF.fps<40?'#ff9a8a':PERF.fps<55?'#f3c25a':'#9ff0c8';g.textBaseline='middle';g.textAlign='left';g.fillText(t,16,y+11)}
-function burst(x,y,c,n){n=Math.min(n,PART_HARD-PARTS.length);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1+Math.random()*3;PARTS.push({k:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.9+Math.random()*.6,max:1.5,c})}}
+function photoStart(mins,clean){if(PHOTO)photoEnd(true);PHOTO={until:mins?Date.now()+mins*60e3:0,clean,fx0:FXLITE};FXLITE=false;resize();closeModal();
+  if(clean)document.body.classList.add('photo');
+  const c=document.createElement('button');c.id='photoChip';c.type='button';document.body.appendChild(c);
+  const label=()=>{const left=PHOTO&&PHOTO.until?Math.max(0,Math.ceil((PHOTO.until-Date.now())/1000)):0;c.textContent=(left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} · `:'')+'Exit photo mode'};
+  const show=()=>{label();c.classList.remove('gone');clearTimeout(c._t);if(clean)c._t=setTimeout(()=>c.classList.add('gone'),2500)};
+  c.onclick=e=>{e.stopPropagation();if(c.classList.contains('gone'))show();else photoEnd()};show();c._i=setInterval(()=>{if(!c.classList.contains('gone'))label()},1000);
+  showToast(clean?'Photo mode: tap the top-right corner to exit':'Photo mode on')}
+function photoEnd(quiet){if(!PHOTO)return;FXLITE=PHOTO.fx0;PHOTO=null;document.body.classList.remove('photo');const c=$('#photoChip');if(c){clearInterval(c._i);clearTimeout(c._t);c.remove()}resize();if(!quiet)showToast('Photo mode off')}
+// A still of the world at twice the screen's resolution, without the HUD
+function photoShot(){closeModal();setTimeout(()=>{try{SHOT=2;resize();render(0);cv.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);const d=new Date(),p=n=>String(n).padStart(2,'0');
+  a.download=`halo-foundry-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);showToast('Screenshot saved')},'image/png')}
+  finally{SHOT=0;resize()}},120)}
+function burst(x,y,c,n){n=Math.min(n,(PHOTO?14000:PART_HARD)-PARTS.length);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1+Math.random()*3;PARTS.push({k:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.9+Math.random()*.6,max:1.5,c})}}
 
 // ================= orrery =================
 const orC=$('#orrery'),orG=orC.getContext('2d');
@@ -3559,9 +3574,10 @@ function showMenu(){
   <label class="slider" for="sfxVol"><span>Effects</span><input id="sfxVol" type="range" min="0" max="100" value="${Math.round(AU.sv*100)}"></label>
   <div class="actions" style="align-items:center"><p style="flex:1;font-size:14px">${AU.cur?`Now playing <strong>${AU.cur}</strong> · ${AU.genre}`:AU.ctx?'Between tunes':'Sound starts after your first tap'}</p><button class="btn" style="flex:none;padding:0 16px" data-next>Next tune</button></div>
   ${testerOK()&&isCamp()?`<div class="sec-label">This moon · tester</div><div class="actions"><button class="btn" data-restartmoon>Restart this moon</button><button class="btn" data-lancefill>Charge the Star Lance</button></div><p class="desc">Starts the moon you’re on over from landing: same map, modifiers and roads, and your Relics, banes, Starseeds, Starcharts and shop as they are now. Buildings, inventory, research and milestones go back to the start (Ember and Nova shards stay), and you can choose your runes again.</p>`:''}
+  ${testerOK()?`<div class="sec-label">Photo mode · tester</div><p class="desc">For clips and screenshots: every effect at full strength with no caps, belt items drawn in full at any zoom, and the sharpest rendering your screen allows. It can be heavy, so it switches itself off when its time is up.</p><div class="seg"><button data-photo="2">2 min</button><button data-photo="10">10 min</button><button data-photo="0">Until I stop</button></div><div class="actions"><button class="btn${PHOTO_CLEAN?' primary':''}" data-photoclean>Hide the HUD: ${PHOTO_CLEAN?'on':'off'}</button><button class="btn" data-photoshot>Save a screenshot</button></div><p class="desc">Save a screenshot takes a still of the world at twice your screen’s resolution, without the HUD.</p>`:''}
   ${testerOK()?`<div class="sec-label">Tarrasque · tester</div><div class="actions"><button class="btn" data-tqtest="1">Play encounter 1</button><button class="btn" data-tqtest="2">Play encounter 2</button></div><p class="desc">Tester runs change nothing: no buildings lost, no shells spent, no rewards.</p>`:''}
   ${testerOK()?`<div class="sec-label">Game speed · tester</div><div class="seg">${[1,2,3].map(v=>`<button data-speed="${v}" class="${speed===v?'on':''}">${v}×</button>`).join('')}</div>`:`<div class="sec-label">Tester access</div><form class="seg" id="testerForm"><input id="testerPw" type="password" autocomplete="off" placeholder="Password" aria-label="Tester password" style="flex:2;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--text);padding:0 12px;font:inherit"><button type="submit">Unlock</button></form><p id="testerMsg" style="font-size:13px">Unlocks game speed controls for testing.</p>`}
-  <div class="sec-label">Save</div><p class="guide">Progress saves on this device every few seconds. A save code moves this game to another device.</p>
+  <div class="sec-label">Save</div><p class="guide">Progress saves on this device every few seconds. Saves keeps backups and moves your game to another device.</p>
   <div class="actions"><button class="btn" data-savecode>Saves</button><button class="btn" data-mm="title">Main menu</button></div>
   <div class="actions"><button class="btn danger" data-reset>${isCamp()?'Start over':'Restart run'}</button></div>`;
   openModal(`<div class="card-head"><h3>Menu</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>${T}${h}`);
@@ -3582,6 +3598,9 @@ elCard.addEventListener('click',e=>{
   if(b.hasAttribute('data-close'))closeModal();
   else if(b.dataset.art){setArt(b.dataset.art==='1');sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.fx){FXLITE=b.dataset.fx==='lite';try{localStorage.setItem('halo-foundry-fx',FXLITE?'lite':'full')}catch(_){}sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
+  else if(b.dataset.photo!=null&&testerOK()){photoStart(+b.dataset.photo,PHOTO_CLEAN)}
+  else if(b.hasAttribute('data-photoclean')){PHOTO_CLEAN=!PHOTO_CLEAN;sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
+  else if(b.hasAttribute('data-photoshot')&&testerOK()){photoShot()}
   else if(b.hasAttribute('data-showfps')){SHOWFPS=!SHOWFPS;try{localStorage.setItem('halo-foundry-fps',SHOWFPS?'1':'0')}catch(_){}sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.biome){setBiome(b.dataset.biome);sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.tqtest){if(!testerOK())return;closeModal();tqStart(+b.dataset.tqtest,true)}
@@ -4811,7 +4830,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 // Test hook, only on a local dev server
-if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},late,ascGate,showSaves,cloudSync,ascTab:t=>{TAB.asc=t;showAscension()},ascSeeds,dustGain,canNova,snOpen,runeSlots,voyN,snCharts,minDn,PARTS,worth,setDense,minDn,get TT(){return TT},accept,save,serialize,grantOffline,astLiveList,renderSheet,mkAccept,deliver,get STAT(){return STAT},dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
+if(/^(localhost|127\.)/.test(location.hostname))window.__hf={get PERF(){return PERF},photoStart,photoEnd,photoShot,get PHOTO(){return PHOTO},late,ascGate,showSaves,cloudSync,ascTab:t=>{TAB.asc=t;showAscension()},ascSeeds,dustGain,canNova,snOpen,runeSlots,voyN,snCharts,minDn,PARTS,worth,setDense,minDn,get TT(){return TT},accept,save,serialize,grantOffline,astLiveList,renderSheet,mkAccept,deliver,get STAT(){return STAT},dupP:()=>dupP(),drillMult,startPaste,get PASTE(){return PASTE},tq:(k,real)=>tqStart(k,!real),get tqS(){return tqState()},get DEF(){return DEF},gridMul,relicOffer,baneN,deliver,get TIN(){return TIN},refRatio,costOf,solarMul,isUnl,doVoyage,showStarPick,astTick,landfall,get ORE(){return ORE},voyCharts,batIn:(b,t)=>accept(b,t,3),sim,removeB,get BV(){return BV},dVal,get PW(){return PW},showHalo,selIds:ids=>{SELB=ids;openSelSheet()},padNeed,padLaunch,padAccept,swarmUp,cargoN,showAscension,openSheet,padFuel,megaAccept,megaLv,showGalaxy,galNodes,galReach,galPerk,modSeedMul,showCandyShop,showTitle,saveBlueprint,captureLayout,showBlueprints,dailyToday,VAL,get META(){return META},get CUR(){return CUR},relStat,get S(){return S},place,cam,at,novaFound,doAscend,refRatio,refreshSeeds,growCore,get SEEDS(){return SEEDS},get RES(){return RES},get RES0(){return RES0},get ORE(){return ORE},dupP,veinMul,coreKW,cmdPts,drillR,setSpeed:v=>{speed=v},TECH,showResearch,showAscension,showDailyEnd,claimDaily,readSlot,startRun:(k,d)=>startRun(k,d),dailyData:()=>dailyData(),padLoad,ringUp,labRate,grantTech,setTool,buildDock,railRoutes,showMilestones,showRelicPick,orbDone,late,openSheet,renderSheet,recalc,MISSIONS};
 const DEF=makeDefense({quiet:on=>defAudio(on),sfx:k=>sfx(k),sfxV:(k,v,p)=>sfxV(k,v,p),toast:t=>showToast(t),META,saveMeta,cmdLv:k=>(META.cmd||{})[k]||0,candyFor:evCandy,onExit:()=>{lastT=performance.now();showTitle()},showCandyShop:()=>showCandyShop()});
 // If something throws, stop autosaving (so a half-loaded game never overwrites a good save), keep the game
 // drawing, and show what went wrong with a way to copy the save as it was on this device.

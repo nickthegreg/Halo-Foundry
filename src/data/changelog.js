@@ -1,6 +1,10 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:118,date:'2026-12-16',title:'Photo mode (testers)',items:[
+    'Testers get Photo mode in Settings: every effect at full strength with no caps, belt items drawn in full at any zoom, sharpest rendering, and an option to hide the HUD. It runs for 2 minutes, 10 minutes or until you stop it.',
+    'Save a screenshot takes a still of the world at twice your screen’s resolution, without the HUD.'
+  ]},
   {n:117,date:'2026-12-16',title:'Faster unlocks after a Voyage',items:[
     'Once you’ve made a Voyage, one Ascension on each new Voyage (or after a Supernova) opens everything that used to wait for your second or third Ascension: deep space and its new ores, the Bore and Star Lance, the Starship plans, Compression and the Ascendant shop.'
   ]},
