@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:117,date:'2026-12-16',title:'Faster unlocks after a Voyage',items:[
+    'Once you’ve made a Voyage, one Ascension on each new Voyage (or after a Supernova) opens everything that used to wait for your second or third Ascension: deep space and its new ores, the Bore and Star Lance, the Starship plans, Compression and the Ascendant shop.'
+  ]},
   {n:116,date:'2026-12-14',title:'Saves',items:[
     'Menu → Settings → Saves replaces Save code. Everything it makes holds your whole game: all three slots, runes, challenge wins, daily bests, blueprints and settings. The old code only carried one slot.',
     'Save to a file and Load a file, to keep a backup on your phone or computer.',
