@@ -1,6 +1,11 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:124,date:'2026-12-16',title:'Accounts, and a new home',items:[
+    'Halo Foundry’s new home is halofoundry.io. When it opens, the old address offers to move your whole game across with one tap: every slot, runes, challenge wins, blueprints and settings.',
+    'Accounts: in Menu → Settings → Saves, sign in with Google or with an email and password. Your game then saves to your account every few minutes, and signing in on another device picks it up. If two devices both changed it, you choose which to keep.',
+    'The light on belts moving 30 or more items a second now moves at the speed of the flow above 30, so you can see how fast each line really runs.'
+  ]},
   {n:123,date:'2026-12-16',title:'See the whole moon',items:[
     'You can zoom out until the whole moon fits on screen (and, once you have Barge Docks, the space around it). Far out, machines are drawn as simple blocks in their own colours, so even a huge factory stays smooth.',
     'The halo’s sparkles now only show when you’re zoomed in close; further out it’s just the soft glow.'

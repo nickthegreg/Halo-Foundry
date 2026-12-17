@@ -6,7 +6,8 @@
   "description": "A touch-first factory game: drill a moon, belt and assemble parts, grow a power grid around a star.",
   "scripts": {
     "start": "node tests/serve.mjs",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs",
+    "site": "rm -rf _site && mkdir _site && cp -r index.html src *.png manifest.webmanifest sw.js _site/"
   },
   "devDependencies": {
     "playwright-core": "1.48.2"

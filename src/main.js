@@ -4,7 +4,7 @@ import {genGalaxy,moonSeedMul,QUADS,BANDS,bandOf,SPECIALS,BIAS,GAL_RINGS} from '
 import {FIRST_STEPS,HOWTO,FAQ} from './data/guide.js';
 import {STARS,PATHS,VOY_THIN,HELM,AST_KINDS,IRID_PER_CHART,DOCK_UP,REMNANT,SN_VOY,SN_CHARTS,SN_DIV} from './data/voyage.js';
 import {LB_URL} from './data/leaderboard.js';
-import {packAll,unpack,isFull,writeAll,describe,listBackups,getBackup,backupNow,newKey,fmtKey,normKey,cloudState,setCloudState,newDev,cloudMeta,cloudGet,cloudPut,hash,gatherKeys} from './backup.js';
+import {packAll,unpack,isFull,writeAll,describe,listBackups,getBackup,backupNow,newKey,fmtKey,normKey,cloudState,setCloudState,newDev,cloudMeta,cloudGet,cloudPut,hash,gatherKeys,acct,acctState,setAcctState} from './backup.js';
 import {RUNES,RUNE_LBL,RUNE_FAM} from './data/runes.js';
 import {CLIENTS,TIMED_SIZES,OBJECTIVES,OBJ_BONUS,OBJ_ALL,BANES,ACH} from './data/goals.js';
 import {EV,CANDY_UP} from './data/event.js';
@@ -2914,7 +2914,7 @@ function beltPath(p,b,x,y,s){
 // strobes (the stripes and a packed line of items seem to stand still). So the stripes scroll at a pace the eye can
 // follow that still rises with speed (beltVis), and fast belts that are flowing get a light that runs along their items.
 // BELT_PH is that scroll in tiles, advanced by real time while the game runs.
-let BELT_PH=0;
+let BELT_PH=0,RDT=0;
 function beltVis(){return BV<=2.5?BV:2.5+Math.log2(BV/2.5)*.8}
 function drawBeltLayer(g,list,s,tm){
   if(!list.length)return;
@@ -2930,12 +2930,14 @@ function drawBeltLayer(g,list,s,tm){
 function drawBeltItems(g,belts,z){
   const is=z*.44;let n=0;for(const q of belts)n+=q[0].items.length;if(!n)return;
   let pg=0;const dots=PHOTO?is<5:(is<7||n>5000),P=dots?new Map():null,r=Math.max(1.3,is*.38);
-  // The flowing light: bands 2 tiles apart running along each belt's direction, only on belts actually moving 30 or
-  // more items a second (a backed-up or slower belt stays plain).
+  // The flowing light: bands 2 tiles apart, only on belts actually moving 30 or more items a second. The bands move at
+  // the speed of the flow above 30 (still at exactly 30, faster the further past it), so they show the belt's real
+  // speed; each belt keeps its own phase.
   const sh=FXLITE?0:1,SH=sh?new Path2D():null,sr=dots?r*1.15:is*.42;
   for(const q of belts){const b=q[0],o=DIRS[b.d],lit=sh&&(b.rate||0)>=30;
+    if(lit)b._lp=((b._lp||0)+(speed>0&&!SHOT?RDT:0)*Math.min(25,((b.rate||0)-30)*SP))%2000;
     for(const it of b.items){const p=it.p,e=DIRS[it.f],a=(1-p)*(1-p)*.5,c=p*p*.5,px=b.x+.5+e[0]*a+o[0]*c,py=b.y+.5+e[1]*a+o[1]*c,sx=w2sx(px),sy=w2sy(py);
-      if(lit){let w=((px*o[0]+py*o[1]-BELT_PH)/2)%1;if(w<0)w+=1;if(w<.24){SH.moveTo(sx+sr,sy);SH.arc(sx,sy,sr,0,6.2832)}}
+      if(lit){let w=((px*o[0]+py*o[1]-b._lp)/2)%1;if(w<0)w+=1;if(w<.24){SH.moveTo(sx+sr,sy);SH.arc(sx,sy,sr,0,6.2832)}}
       if(dots){const col=ITEM_TINT[BASE_OF[it.t]||it.t]||'#c8c0ea';let pa=P.get(col);if(!pa){pa=new Path2D();P.set(col,pa)}pa.moveTo(sx+r,sy);pa.arc(sx,sy,r,0,6.2832)}
       else g.drawImage(SPR[it.t],sx-is/2,sy-is/2,is,is);
       if(pg<(FXLITE?0:PHOTO?1e9:300)&&(it.t==='petal'||BASE_OF[it.t]==='petal')){pg++;glow(px,py,.6,'#f3c25a',.4)}}}
@@ -3041,7 +3043,7 @@ function render(rdt){
   GL=[];
   const bx0=Math.floor(s2wx(0))-3,bx1=Math.ceil(s2wx(VW))+1,by0=Math.floor(s2wy(0))-3,by1=Math.ceil(s2wy(VH))+1,belts=[],mach=[];
   const bpb=[];for(const b of S.bs.values()){if(CUT&&CUT.gone.has(b.id))continue;if(b.x+b.w<bx0||b.x>bx1||b.y+b.w<by0||b.y>by1)continue;(b.t==='belt'?(b.bp?bpb:belts):mach).push([b,w2sx(b.x),w2sy(b.y)])}
-  BELT_PH=(BELT_PH+(speed>0&&!SHOT?rdt:0)*beltVis())%3000;drawBeltLayer(g,belts,z,BELT_PH);
+  RDT=rdt;BELT_PH=(BELT_PH+(speed>0&&!SHOT?rdt:0)*beltVis())%3000;drawBeltLayer(g,belts,z,BELT_PH);
   if(bpb.length){g.globalAlpha=.38;drawBeltLayer(g,bpb,z,0);g.globalAlpha=1;const pth=new Path2D();for(const [b,x,y] of bpb)beltPath(pth,b,x,y,z);g.save();g.setLineDash([3,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.8)';g.lineWidth=1.3;g.stroke(pth);g.restore()}
   const FAR=z<7;
   if(!FAR||z>=4)drawBeltItems(g,belts,z);
@@ -4325,25 +4327,59 @@ async function decodeSave(code){
   if(code.startsWith('HF1:'))return JSON.parse(new TextDecoder().decode(u));
   throw new Error('bad');
 }
-// ---------- Saves: cloud, files, automatic backups and codes (logic in backup.js) ----------
-const CLOUD_URL=LB_URL;   // cloud saves live on the same Worker as the Daily leaderboard
-const CLOUD={busy:false,msg:'',up:0,pend:null};
+// ---------- Saves: account, cloud code, files, automatic backups and codes (logic in backup.js) ----------
+// The game's home is halofoundry.io, where accounts live (the API is the Worker at api.halofoundry.io). The old
+// GitHub Pages address still runs the game and offers to move everything over.
+const ON_IO=/(^|\.)halofoundry\.io$/.test(location.hostname),ON_LOCAL=/^(localhost|127\.)/.test(location.hostname),ON_OLD=/github\.io$/.test(location.hostname);
+const API=ON_IO?'https://api.halofoundry.io':(ON_LOCAL&&(()=>{try{return localStorage.getItem('halo-foundry-api')}catch(_){return null}})())||LB_URL;
+const ACCT_ON=ON_IO||ON_LOCAL;
+const CLOUD_URL=API;
+const CLOUD={busy:false,msg:'',up:0,pend:null,cfg:null,amsg:''};
 function whenStr(at){return new Date(at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
 function agoStr(at){const s=(Date.now()-at)/1000;return s<50?'just now':s<3600?`${Math.max(1,Math.round(s/60))} min ago`:s<86400?`${Math.round(s/3600)} h ago`:'on '+whenStr(at)}
-function cloudErr(r){return r.error==='offline'?'Couldn’t reach the cloud. Check your connection and try again.':r.error==='old-server'?'Cloud saves aren’t switched on on the server yet.':r.error==='No save under that code'?'There’s no cloud save under that code. Check it and try again.':r.error}
+function cloudErr(r){return r.error==='offline'?'Couldn’t reach the server. Check your connection and try again.':r.error==='old-server'?'That isn’t switched on on the server yet.':r.error==='No save under that code'?'There’s no cloud save under that code. Check it and try again.':r.error}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Write a full backup in and reload (a backup of what's here now is made first)
 async function restoreFull(d,why){save();await backupNow(why||'Before loading a backup');RESTORING=true;writeAll(d.keys);location.reload()}
+// Where automatic saving goes: the account if signed in, else the cloud code if one is on
+function syncTarget(){const a=ACCT_ON&&acctState();
+  if(a)return {kind:'acct',st:a,set:setAcctState,put:(code,o)=>acct.putSave(API,code,o),get:()=>acct.getSave(API),meta:async()=>{const r=await acct.me(API);return r.error?r:(r.save||{at:0,dev:''})}};
+  const c=cloudState();if(c&&CLOUD_URL)return {kind:'code',st:c,set:setCloudState,put:(code,o)=>cloudPut(CLOUD_URL,c.k,code,o),get:()=>cloudGet(CLOUD_URL,c.k),meta:()=>cloudMeta(CLOUD_URL,c.k)};
+  return null}
+function acctBox(){
+  if(!ACCT_ON)return `<p>Accounts live at Halo Foundry’s new home, <strong>halofoundry.io</strong>. Move your game there with one tap, then sign in to keep it safe on every device.</p><button class="btn primary" data-moveio>Move my game to halofoundry.io</button><p id="moveMsg" class="sub"></p>`;
+  const a=acctState(),cfg=CLOUD.cfg;
+  if(!cfg)return '<p class="sub">Checking…</p>';
+  if(cfg.error)return `<p class="sub">${cfg.error==='offline'?'Couldn’t reach the server. Check your connection.':'Accounts aren’t switched on yet.'}</p>`;
+  if(a)return `<p>Signed in as <strong>${esc(a.email)}</strong>. Your game saves to your account by itself every few minutes while you play, so you can pick it up on any device by signing in.</p>
+    <p id="acMsg" class="sub">${CLOUD.amsg||(a.at?`Last saved to your account ${agoStr(a.at)}.`:'Not saved to your account yet.')}</p>
+    <div class="actions"><button class="btn primary" data-acsync>Save now</button><button class="btn" data-acout>Sign out</button></div>
+    <details class="acmore"><summary>Account settings</summary>
+      ${cfg.google&&!a.google?'<p>Add Google, so you can sign in with it too:</p><div id="gsiLink"></div>':''}
+      <p>${a.hasPassword?'Change your password':'Set a password, so you can also sign in with your email'}:</p>
+      ${a.hasPassword?'<input id="acOld" class="field" type="password" placeholder="Current password" autocomplete="current-password">':''}
+      <input id="acNew" class="field" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password"><button class="btn" data-acpw>${a.hasPassword?'Change password':'Set password'}</button>
+      <p style="margin-top:14px">Delete your account and the game saved in it. The game on this device stays.</p><button class="btn danger" data-acdel>Delete my account</button>
+    </details>`;
+  return `<p>Sign in to keep your game safe and play it on any device. Once you’re in, your game saves to your account by itself.</p>
+    ${cfg.google?'<div id="gsiBtn" class="gsi"></div><p class="sub" style="text-align:center">or use your email</p>':''}
+    <input id="acEmail" class="field" type="email" placeholder="Email" autocomplete="email" autocapitalize="off" spellcheck="false">
+    <input id="acPw" class="field" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="actions"><button class="btn primary" data-acin>Sign in</button><button class="btn" data-acup>Create account</button></div>
+    ${cfg.reset?'<button class="linkbtn" data-acforgot>Forgot your password?</button>':''}
+    <p id="acMsg" class="sub">${CLOUD.amsg||''}</p>`}
 function showSaves(){
-  const st=cloudState();
-  const cloud=!CLOUD_URL?'<p class="sub">Cloud saves aren’t available in this copy of the game.</p>':st?`<p>Cloud save is on. Your game saves to the cloud by itself every few minutes while you play. This is your cloud code: enter it on another device to play there. Keep it private, since anyone with the code can load or overwrite your save.</p>
+  const st=cloudState(),inAcct=ACCT_ON&&acctState();
+  const cloud=!CLOUD_URL?'<p class="sub">Cloud saves aren’t available in this copy of the game.</p>':inAcct?'<p class="sub">You’re signed in, so your game saves to your account instead.</p>':st?`<p>Cloud save is on. Your game saves to the cloud by itself every few minutes while you play. This is your cloud code: enter it on another device to play there. Keep it private, since anyone with the code can load or overwrite your save.</p>
     <div class="cloudcode">${fmtKey(st.k)}</div><p id="cloudMsg" class="sub">${CLOUD.msg||(st.at?`Last saved to the cloud ${agoStr(st.at)}.`:'Not saved to the cloud yet.')}</p>
     <div class="actions"><button class="btn primary" data-cloudsync>Save now</button><button class="btn" data-cloudcopy>Copy code</button></div><div class="actions"><button class="btn" data-cloudoff>Turn off on this device</button></div>`
-   :`<p>Keep your game safe online and carry it between devices. You get a private code; enter it on another device to pick up where you left off. While it’s on, your game saves to the cloud every few minutes.</p>
-    <button class="btn primary" data-cloudon>Turn on cloud save</button>
+   :`<p>No account needed: you get a private code instead. Enter it on another device to pick up where you left off. While it’s on, your game saves to the cloud every few minutes.</p>
+    <button class="btn" data-cloudon>Turn on cloud save</button>
     <p style="margin-top:14px">Have a cloud code from another device?</p><input id="cloudIn" class="code1" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-cloudlink>Load my cloud save</button><p id="cloudMsg" class="sub">${CLOUD.msg||''}</p>`;
   openModal(`<div class="card-head"><h3>Saves</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div>
   <p class="guide">Your game saves on this device by itself. These keep it safe and let you move it. Every copy holds everything: all your save slots, runes, challenge wins, daily bests, blueprints and settings.</p>
-  <div class="sec-label">Cloud save</div>${cloud}
+  <div class="sec-label">Account</div><div id="acctBox">${acctBox()}</div>
+  <div class="sec-label">Cloud code</div>${cloud}
   <div class="sec-label">Files</div><p>Save a backup file to your phone or computer, and load it on any device.</p><div class="actions"><button class="btn" data-savefile>Save to a file</button><button class="btn" data-loadfile>Load a file</button></div><input type="file" id="fileIn" accept=".hfsave,.txt,text/plain" hidden><p id="fileMsg" class="sub"></p>
   <div class="sec-label">Automatic backups</div><div id="bakList"><p class="sub">Looking…</p></div>
   <div class="sec-label">Save code</div><p>Copy this code to carry your game somewhere else, or paste a code below to load it. Older one-slot codes still work.</p>
@@ -4356,35 +4392,87 @@ function showSaves(){
     if(isFull(t)){const d=await unpack(t);CLOUD.pend={d,why:'Before loading a file'};m.innerHTML=`This file holds: ${describe(d.keys)}, saved ${whenStr(d.at)}.<br><button class="btn danger" data-pendok style="margin-top:8px">Replace this device’s game with it</button>`}
     else if(/^HF[12]:/.test(t)){const d=await decodeSave(t);if(!d||d.seed==null)throw 0;CLOUD.pend={one:d};m.innerHTML=`This file holds one save slot.<br><button class="btn danger" data-pendok style="margin-top:8px">Load it into this slot</button>`}
     else throw 0}).catch(()=>{m.textContent='That file isn’t a Halo Foundry save.'});fi.value=''};
+  if(ACCT_ON){if(!CLOUD.cfg)acct.config(API).then(c=>{CLOUD.cfg=c;acctRefresh()});else gsiMount()}
 }
+function acctRefresh(){const el=$('#acctBox');if(!el)return;el.innerHTML=acctBox();gsiMount()}
 function savesMsg(id,t){const m=$('#'+id);if(m)m.textContent=t}
+// ---------- Sign in with Google (Google Identity Services, loaded only when needed) ----------
+let GSI=null;
+function gsiLoad(){if(GSI)return GSI;GSI=new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{GSI=null;rej()};document.head.appendChild(s)});return GSI}
+function gsiMount(){const cfg=CLOUD.cfg,el=$('#gsiBtn')||$('#gsiLink');if(!cfg||!cfg.google||!el)return;
+  gsiLoad().then(()=>{if(!el.isConnected)return;google.accounts.id.initialize({client_id:cfg.google,callback:r=>acctGoogle(r.credential),ux_mode:'popup',auto_select:false});
+    google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:el.id==='gsiLink'?'continue_with':'signin_with',width:Math.min(320,el.clientWidth||300)})}).catch(()=>{el.innerHTML='<p class="sub">Couldn’t load Sign in with Google.</p>'})}
+async function acctGoogle(cred){const a=acctState();CLOUD.amsg=a?'Adding Google…':'Signing in…';acctRefresh();
+  const r=a?await acct.linkGoogle(API,cred):await acct.google(API,cred);
+  if(r.error){CLOUD.amsg=cloudErr(r);acctRefresh();return}
+  if(a){setAcctState({...a,google:true});CLOUD.amsg='Google added. You can sign in with it from now on.';acctRefresh();return}
+  acctSignedIn(r.user)}
+// Just signed in: if the account already holds a game, choose which one to keep
+async function acctSignedIn(user){const st={email:user.email,google:!!user.google,hasPassword:!!user.hasPassword,dev:newDev(),at:0,h:''};setAcctState(st);CLOUD.amsg='';
+  const me=await acct.me(API);
+  if(me.save&&me.save.at){const r=await acct.getSave(API);if(r.error){CLOUD.amsg=cloudErr(r);showSaves();return}const d=await unpack(r.data);
+    if(!SLOT_KEYS.some(k=>gatherKeys()[k])){st.at=r.at;setAcctState(st);restoreFull(d,'Before loading your account');return}
+    CLOUD.pend={d,why:'Before loading your account',acctAt:r.at};
+    openModal(`<div class="card-head"><h3>Welcome back</h3></div><p>Your account already has a game: ${describe(d.keys)}, saved ${whenStr(r.at)}.</p><p>Load it on this device, or keep this device’s game and save it to your account instead?</p><div class="actions"><button class="btn primary" data-acpull>Load my account’s game</button><button class="btn" data-acpush>Keep this device’s game</button></div><p class="sub">Either way, a backup of this device’s game is made first.</p>`);return}
+  const res=await cloudSync(true);showSaves();showToast(res==='ok'?'Signed in. Your game is saved to your account.':'Signed in')}
+// Upload if anything changed since the last upload (force: overwrite a newer copy from another device)
+async function cloudSync(force){
+  const T=syncTarget();if(!T||CLOUD.busy||RESTORING||CRASHED)return;CLOUD.busy=true;const st=T.st;
+  try{save();const keys=gatherKeys(),h=hash(JSON.stringify(keys));if(!force&&h===st.h){CLOUD.up=Date.now();return 'same'}
+    const r=await T.put(await packAll(keys),{dev:st.dev,prev:st.at,force});
+    if(r.error==='conflict'){cloudConflict(r);return 'conflict'}
+    if(r.status===401&&T.kind==='acct'){setAcctState(null);CLOUD.amsg='You were signed out. Sign in again to keep saving to your account.';return 'error'}
+    if(r.error){if(T.kind==='acct')CLOUD.amsg=cloudErr(r);else CLOUD.msg=cloudErr(r);return 'error'}
+    const n=(T.kind==='acct'?acctState():cloudState())||st;n.at=r.at;n.h=h;T.set(n);CLOUD.msg='';CLOUD.amsg='';CLOUD.up=Date.now();return 'ok'}
+  finally{CLOUD.busy=false}}
+function cloudConflict(r){CLOUD.conflict=r;if(!elModal.hidden||CUT)return;const where=syncTarget()&&syncTarget().kind==='acct'?'account':'cloud save';
+  openModal(`<div class="card-head"><h3>Two versions of your game</h3></div><p>Your ${where} was changed on another device (${whenStr(r.at)}) since this device last saw it. Which one do you want to keep?</p><div class="actions"><button class="btn primary" data-cloudpull>Load the one from your ${where}</button><button class="btn" data-cloudpush>Keep this device’s game</button></div><p class="sub">Either way, a backup of this device’s game is made first.</p>`)}
+// Is the new home open yet? Both the site and the server's save route must answer (so nobody is sent to a dead address)
+let IO_READY=null;
+function ioReady(){if(IO_READY)return IO_READY;IO_READY=(async()=>{try{await fetch('https://halofoundry.io/manifest.webmanifest',{mode:'no-cors',cache:'no-store'});const r=await cloudMeta(LB_URL,'00000000000000000000');return r.error==='No save under that code'}catch(_){return false}})();IO_READY.then(ok=>{if(!ok)IO_READY=null});return IO_READY}
+// Moving from the old address: upload everything under a one-time code and open the new site with it
+async function moveToIo(){savesMsg('moveMsg','Checking the new home…');if(!await ioReady()){savesMsg('moveMsg','halofoundry.io isn’t open yet. Your game is safe here; try again soon.');return}savesMsg('moveMsg','Packing up your game…');save();const k=newKey(),code=await packAll();
+  const r=await cloudPut(LB_URL,k,code,{dev:newDev()});
+  if(r.error){savesMsg('moveMsg',r.error==='old-server'||r.error==='offline'?'Couldn’t send your game just now. You can still move it with Save to a file here, then Load a file at halofoundry.io.':cloudErr(r));return}
+  try{localStorage.setItem('halo-foundry-moved','1')}catch(_){}location.href='https://halofoundry.io/#move='+k}
+// On opening the game: arriving from the old site, a password-reset link, a newer save elsewhere, and the timers
+async function savesBoot(){
+  const hm=location.hash.match(/^#(move|reset)=([A-Za-z0-9_-]+)$/);if(hm)history.replaceState(null,'',location.pathname+location.search);
+  if(hm&&hm[1]==='move'&&CLOUD_URL){const r=await cloudGet(CLOUD_URL,hm[2]);if(!r.error){const d=await unpack(r.data);
+      if(!SLOT_KEYS.some(k=>gatherKeys()[k])){restoreFull(d,'Before moving in');return}
+      CLOUD.pend={d,why:'Before moving in'};openModal(`<div class="card-head"><h3>Your game has arrived</h3></div><p>Here’s the game you moved from the old address: ${describe(d.keys)}.</p><p>This device already has a game at halofoundry.io. Replace it with the one you moved?</p><div class="actions"><button class="btn danger" data-pendok>Replace it</button><button class="btn" data-close>Keep this one</button></div>`)}
+    else showToast('Couldn’t bring your game over. Use Save to a file on the old site, then Load a file here.')}
+  if(hm&&hm[1]==='reset'&&ACCT_ON){CLOUD.reset=hm[2];openModal(`<div class="card-head"><h3>Choose a new password</h3><button class="x" data-close aria-label="Close">${SVG.x}</button></div><input id="rsPw" class="field" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password"><button class="btn primary" data-acreset>Save new password</button><p id="rsMsg" class="sub"></p>`)}
+  if(ON_OLD&&!hm){let moved=false;try{moved=localStorage.getItem('halo-foundry-moved')==='1'||sessionStorage.getItem('halo-foundry-movenag')==='1';sessionStorage.setItem('halo-foundry-movenag','1')}catch(_){}
+    if(!moved&&await ioReady())whenIdle(()=>openModal(`<span class="eyebrow">Halo Foundry has moved</span><h1>A new home: halofoundry.io</h1><p>The game now lives at <strong>halofoundry.io</strong>, with accounts so your game is safe on every device. Everything moves with one tap: all your save slots, runes, challenge wins, blueprints and settings.</p><div class="actions"><button class="btn primary" data-moveio>Move my game</button><button class="btn" data-close>Later</button></div><p id="moveMsg" class="sub">This address keeps working, and your game here stays put.</p>`))}
+  try{const list=await listBackups();if(!list.length||Date.now()-list[0].at>30*60e3)await backupNow('auto')}catch(_){}
+  setInterval(()=>{if(!document.hidden)backupNow('auto')},60*60e3);
+  if(ACCT_ON&&acctState()){const r=await acct.me(API);if(r.status===401){setAcctState(null);showToast('You were signed out. Sign in from Saves to keep saving to your account.')}else if(!r.error){const a=acctState();setAcctState({...a,email:r.user.email,google:r.user.google,hasPassword:r.user.hasPassword});if(r.save&&r.save.at&&r.save.at!==a.at&&r.save.dev!==a.dev)cloudConflict(r.save)}}
+  else{const st=cloudState();if(st&&CLOUD_URL){const r=await cloudMeta(CLOUD_URL,st.k);if(!r.error&&r.at&&r.at!==st.at&&r.dev!==st.dev)cloudConflict(r)}}
+  setInterval(()=>{if(!syncTarget()||document.hidden)return;if(CLOUD.conflict){cloudConflict(CLOUD.conflict);return}if(Date.now()-CLOUD.up>3*60e3)cloudSync()},30e3);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&syncTarget()&&!CLOUD.conflict)cloudSync()});
+}
 async function cloudOn(){
   const st={k:newKey(),dev:newDev(),at:0,h:''};savesMsg('cloudMsg','Saving to the cloud…');save();
   const keys=gatherKeys(),code=await packAll(keys),r=await cloudPut(CLOUD_URL,st.k,code,{dev:st.dev});
   if(r.error){savesMsg('cloudMsg',cloudErr(r));return}
   st.at=r.at;st.h=hash(JSON.stringify(keys));setCloudState(st);CLOUD.msg='';CLOUD.up=Date.now();sfx('fanfare');showSaves();showToast('Cloud save is on')}
-// Upload if anything changed since the last upload (force: overwrite a newer copy from another device)
-async function cloudSync(force){
-  const st=cloudState();if(!st||!CLOUD_URL||CLOUD.busy||RESTORING||CRASHED)return;CLOUD.busy=true;
-  try{save();const keys=gatherKeys(),h=hash(JSON.stringify(keys));if(!force&&h===st.h){CLOUD.up=Date.now();return 'same'}
-    const r=await cloudPut(CLOUD_URL,st.k,await packAll(keys),{dev:st.dev,prev:st.at,force});
-    if(r.error==='conflict'){cloudConflict(r);return 'conflict'}
-    if(r.error){CLOUD.msg=cloudErr(r);return 'error'}
-    const n=cloudState()||st;n.at=r.at;n.h=h;setCloudState(n);CLOUD.msg='';CLOUD.up=Date.now();return 'ok'}
-  finally{CLOUD.busy=false}}
-function cloudConflict(r){CLOUD.conflict=r;if(!elModal.hidden||CUT)return;
-  openModal(`<div class="card-head"><h3>Two versions of your game</h3></div><p>Your cloud save was changed on another device (${whenStr(r.at)}) since this device last saw it. Which one do you want to keep?</p><div class="actions"><button class="btn primary" data-cloudpull>Load the cloud save</button><button class="btn" data-cloudpush>Keep this device’s game</button></div><p class="sub">Either way, a backup of this device’s game is made first.</p>`)}
-// On opening the game: is the cloud copy newer than what this device last saw?
-async function savesBoot(){
-  try{const list=await listBackups();if(!list.length||Date.now()-list[0].at>30*60e3)await backupNow('auto')}catch(_){}
-  setInterval(()=>{if(!document.hidden)backupNow('auto')},60*60e3);
-  const st=cloudState();if(st&&CLOUD_URL){const r=await cloudMeta(CLOUD_URL,st.k);if(!r.error&&r.at&&r.at!==st.at&&r.dev!==st.dev)cloudConflict(r)}
-  setInterval(()=>{const c=cloudState();if(!c||document.hidden)return;if(CLOUD.conflict){cloudConflict(CLOUD.conflict);return}if(Date.now()-CLOUD.up>3*60e3)cloudSync()},30e3);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&cloudState()&&!CLOUD.conflict)cloudSync()});
-}
 // Two taps for anything that replaces the game here
 function arm(b,label){if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();b._lbl=b._lbl||b.textContent;b.textContent=label||'Tap again to confirm';return false}return true}
-function savesClick(b){const ds=b.dataset;
+function savesClick(b){const ds=b.dataset,val=id=>(($('#'+id)||{}).value||'');
+  // account
+  if(b.hasAttribute('data-acin')||b.hasAttribute('data-acup')){const up=b.hasAttribute('data-acup'),e=val('acEmail').trim(),pw=val('acPw');if(!e||!pw){savesMsg('acMsg','Enter your email and a password.');return true}
+    savesMsg('acMsg',up?'Creating your account…':'Signing in…');(up?acct.signup(API,e,pw):acct.login(API,e,pw)).then(r=>{if(r.error){CLOUD.amsg='';savesMsg('acMsg',cloudErr(r));return}acctSignedIn(r.user)});return true}
+  if(b.hasAttribute('data-acforgot')){const e=val('acEmail').trim();if(!e){savesMsg('acMsg','Enter your email above first.');return true}acct.forgot(API,e).then(r=>savesMsg('acMsg',r.error?cloudErr(r):'If there’s an account with that email, a reset link is on its way. It works for an hour.'));return true}
+  if(b.hasAttribute('data-acreset')){const pw=val('rsPw');savesMsg('rsMsg','Saving…');acct.reset(API,CLOUD.reset,pw).then(r=>{if(r.error){savesMsg('rsMsg',cloudErr(r));return}closeModal();acctSignedIn(r.user)});return true}
+  if(b.hasAttribute('data-acsync')){savesMsg('acMsg','Saving…');cloudSync(false).then(r=>{if(r!=='conflict')acctRefresh()});return true}
+  if(b.hasAttribute('data-acout')){if(!arm(b,'Tap again to sign out'))return true;cloudSync(false).finally(()=>acct.logout(API).finally(()=>{setAcctState(null);CLOUD.amsg='';showSaves();showToast('Signed out. Your game stays on this device.')}));return true}
+  if(b.hasAttribute('data-acpw')){const a=acctState();acct.password(API,val('acOld'),val('acNew')).then(r=>{if(r.error){CLOUD.amsg=cloudErr(r);acctRefresh();return}setAcctState({...a,hasPassword:true});CLOUD.amsg=a.hasPassword?'Password changed. Other devices will need to sign in again.':'Password set. You can sign in with your email too.';acctRefresh()});return true}
+  if(b.hasAttribute('data-acdel')){if(!arm(b,'Tap again: delete your account for good'))return true;acct.del(API).then(r=>{if(r.error){CLOUD.amsg=cloudErr(r);acctRefresh();return}setAcctState(null);CLOUD.amsg='';showSaves();showToast('Account deleted. Your game is still on this device.')});return true}
+  if(b.hasAttribute('data-acpull')){const P=CLOUD.pend,a=acctState();if(!P||!a)return true;setAcctState({...a,at:P.acctAt,h:''});restoreFull(P.d,P.why);return true}
+  if(b.hasAttribute('data-acpush')){closeModal();backupNow('Before overwriting your account').then(()=>cloudSync(true)).then(r=>showToast(r==='ok'?'This device’s game is saved to your account':CLOUD.amsg||'Couldn’t save to your account'));return true}
+  if(b.hasAttribute('data-moveio')){moveToIo();return true}
+  // cloud code
   if(b.hasAttribute('data-cloudon')){cloudOn();return true}
   if(b.hasAttribute('data-cloudsync')){savesMsg('cloudMsg','Saving…');cloudSync(false).then(r=>{if(r!=='conflict'){CLOUD.msg=r==='error'?CLOUD.msg:'';showSaves()}});return true}
   if(b.hasAttribute('data-cloudcopy')){const st=cloudState();if(st)navigator.clipboard?.writeText(fmtKey(st.k)).then(()=>showToast('Cloud code copied'),()=>{});return true}
@@ -4395,8 +4483,8 @@ function savesClick(b){const ds=b.dataset;
   if(b.hasAttribute('data-pendok')){const P=CLOUD.pend;if(!P)return true;if(!arm(b,'Tap again to replace this device’s game'))return true;
     if(P.one){backupNow('Before loading a file').then(()=>{P.one.fromCode=1;start(P.one);save();closeModal();showToast('Game loaded')});return true}
     if(P.link)setCloudState({k:P.link.k,dev:newDev(),at:P.link.at,h:''});restoreFull(P.d,P.why);return true}
-  if(b.hasAttribute('data-cloudpull')){const st=cloudState();if(!st)return true;b.textContent='Loading…';cloudGet(CLOUD_URL,st.k).then(async r=>{if(r.error){showToast(cloudErr(r));return}const d=await unpack(r.data);st.at=r.at;st.h='';setCloudState(st);CLOUD.conflict=null;restoreFull(d,'Before loading your cloud save')});return true}
-  if(b.hasAttribute('data-cloudpush')){CLOUD.conflict=null;closeModal();backupNow('Before overwriting the cloud').then(()=>cloudSync(true)).then(r=>showToast(r==='ok'?'Saved to the cloud':CLOUD.msg||'Couldn’t save to the cloud'));return true}
+  if(b.hasAttribute('data-cloudpull')){const T=syncTarget();if(!T)return true;b.textContent='Loading…';T.get().then(async r=>{if(r.error){showToast(cloudErr(r));return}const d=await unpack(r.data);const st=T.st;st.at=r.at;st.h='';T.set(st);CLOUD.conflict=null;restoreFull(d,'Before loading your saved game')});return true}
+  if(b.hasAttribute('data-cloudpush')){CLOUD.conflict=null;closeModal();backupNow('Before overwriting your saved game').then(()=>cloudSync(true)).then(r=>showToast(r==='ok'?'Saved':CLOUD.msg||CLOUD.amsg||'Couldn’t save'));return true}
   if(b.hasAttribute('data-savefile')){save();packAll().then(code=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download=`halo-foundry-${new Date().toISOString().slice(0,10)}.hfsave`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);savesMsg('fileMsg','Saved. Keep the file somewhere safe, and use Load a file on any device to bring the game back.')});return true}
   if(b.hasAttribute('data-loadfile')){const fi=$('#fileIn');if(fi)fi.click();return true}
   if(ds.bakrestore){if(!arm(b,'Tap again to restore'))return true;getBackup(+ds.bakrestore).then(x=>unpack(x.code)).then(d=>restoreFull(d,'Before restoring a backup')).catch(()=>showToast('That backup couldn’t be read'));return true}

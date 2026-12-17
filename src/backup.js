@@ -3,9 +3,9 @@
 // kept automatically in IndexedDB, saved to and loaded from files, and synced to the cloud through the Worker in
 // server/worker.js. HF1/HF2 codes (one slot) are still read by main.js.
 const PFX='halo-foundry';
-export const CLOUD_KEY='halo-foundry-cloud';
-// Never carried in a backup: this device's link to the cloud
-const SKIP=new Set([CLOUD_KEY]);
+export const CLOUD_KEY='halo-foundry-cloud',ACCT_KEY='halo-foundry-acct';
+// Never carried in a backup: this device's link to the cloud and to an account
+const SKIP=new Set([CLOUD_KEY,ACCT_KEY,'halo-foundry-api']);
 
 export function gatherKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX)&&!SKIP.has(k))o[k]=localStorage.getItem(k)}return o}
 // Replace everything with a backup's keys (the cloud link stays)
@@ -79,3 +79,28 @@ async function call(url,opt){
 export const cloudMeta=(base,k)=>call(`${base}/save/${k}/meta`);
 export const cloudGet=(base,k)=>call(`${base}/save/${k}`);
 export const cloudPut=(base,k,code,{dev,prev=0,force=false})=>call(`${base}/save/${k}`,{method:'PUT',headers:{'Content-Type':'text/plain','X-Dev':dev,'X-Prev':String(prev||0),...(force?{'X-Force':'1'}:{})},body:code});
+
+// ---------- accounts (server/worker.js /auth and /me; the session is an HttpOnly cookie the page never sees) ----------
+export function acctState(){try{return JSON.parse(localStorage.getItem(ACCT_KEY)||'null')}catch(_){return null}}
+export function setAcctState(st){try{if(st)localStorage.setItem(ACCT_KEY,JSON.stringify(st));else localStorage.removeItem(ACCT_KEY)}catch(_){}}
+async function acall(base,path,{method='GET',body,headers={}}={}){
+  const json=body&&typeof body==='object';let r;
+  try{r=await fetch(base+path,{method,credentials:'include',headers:{...(method!=='GET'?{'X-HF':'1'}:{}),...(json?{'Content-Type':'application/json'}:{}),...headers},body:json?JSON.stringify(body):body})}catch(_){return {error:'offline',status:0}}
+  let d=null;try{d=await r.json()}catch(_){}
+  if(!r.ok){if(r.status===404&&d&&d.error==='Not found')return {error:'old-server',status:404};return {error:(d&&d.error)||'failed',status:r.status,...(d||{})}}
+  return d||{};
+}
+export const acct={
+  config:b=>acall(b,'/auth/config'),me:b=>acall(b,'/me'),
+  signup:(b,email,password)=>acall(b,'/auth/signup',{method:'POST',body:{email,password}}),
+  login:(b,email,password)=>acall(b,'/auth/login',{method:'POST',body:{email,password}}),
+  google:(b,credential)=>acall(b,'/auth/google',{method:'POST',body:{credential}}),
+  logout:b=>acall(b,'/auth/logout',{method:'POST',body:{}}),
+  forgot:(b,email)=>acall(b,'/auth/forgot',{method:'POST',body:{email}}),
+  reset:(b,token,password)=>acall(b,'/auth/reset',{method:'POST',body:{token,password}}),
+  password:(b,old,password)=>acall(b,'/me/password',{method:'POST',body:{old,password}}),
+  linkGoogle:(b,credential)=>acall(b,'/me/google',{method:'POST',body:{credential}}),
+  del:b=>acall(b,'/me/delete',{method:'POST',body:{confirm:'DELETE'}}),
+  getSave:b=>acall(b,'/me/save'),
+  putSave:(b,code,{dev,prev=0,force=false})=>acall(b,'/me/save',{method:'PUT',body:code,headers:{'Content-Type':'text/plain','X-Dev':dev,'X-Prev':String(prev||0),...(force?{'X-Force':'1'}:{})}})
+};

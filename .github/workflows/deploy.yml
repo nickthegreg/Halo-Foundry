@@ -28,7 +28,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
       - name: Collect site files
-        run: mkdir _site && cp -r index.html src *.png manifest.webmanifest sw.js _site/
+        run: npm run site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
