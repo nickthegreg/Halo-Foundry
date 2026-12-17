@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:119,date:'2026-12-16',title:'Belts that look fast',items:[
+    'Fast conveyors no longer look frozen. Their stripes scroll at a pace you can always follow (still faster on faster belts), and on fast belts that are moving items, a light runs along the line in the direction of travel. A backed-up belt stays still, so you can tell at a glance which lines are flowing.'
+  ]},
   {n:118,date:'2026-12-16',title:'Photo mode (testers)',items:[
     'Testers get Photo mode in Settings: every effect at full strength with no caps, belt items drawn in full at any zoom, sharpest rendering, and an option to hide the HUD. It runs for 2 minutes, 10 minutes or until you stop it.',
     'Save a screenshot takes a still of the world at twice your screen’s resolution, without the HUD.'

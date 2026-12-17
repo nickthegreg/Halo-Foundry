@@ -2896,25 +2896,36 @@ function beltPath(p,b,x,y,s){
   const cx=x+s/2,cy=y+s/2,e=DIRS[b.vin],o=DIRS[b.d];
   p.moveTo(cx+e[0]*s/2,cy+e[1]*s/2);p.quadraticCurveTo(cx,cy,cx+o[0]*s/2,cy+o[1]*s/2);
 }
+// Belts look like they move at any speed. Real belt speed can reach ~10 tiles a second, which at 60 frames a second
+// strobes (the stripes and a packed line of items seem to stand still). So the stripes scroll at a pace the eye can
+// follow that still rises with speed (beltVis), and fast belts that are flowing get a light that runs along their items.
+// BELT_PH is that scroll in tiles, advanced by real time while the game runs.
+let BELT_PH=0;
+function beltVis(){return BV<=2.5?BV:2.5+Math.log2(BV/2.5)*.8}
 function drawBeltLayer(g,list,s,tm){
   if(!list.length)return;
   const p=new Path2D();for(const [b,x,y] of list)beltPath(p,b,x,y,s);
   g.lineCap='butt';g.lineJoin='round';
   g.lineWidth=s*.72;g.strokeStyle='#211e33';g.stroke(p);
   g.lineWidth=s*.58;g.strokeStyle='#4c4774';g.stroke(p);
-  g.save();g.setLineDash([s*.075,s/3-s*.075]);g.lineDashOffset=-((tm*BV*s)%(s/3));g.lineWidth=s*.36;g.strokeStyle='rgba(243,194,90,.26)';g.stroke(p);g.restore();
+  g.save();g.setLineDash([s*.075,s/3-s*.075]);g.lineDashOffset=-((tm*s)%(s/3));g.lineWidth=s*.36;g.strokeStyle='rgba(243,194,90,.26)';g.stroke(p);g.restore();
 }
 // Items on conveyors. Close up each is a sprite; zoomed out (or with a huge number on screen) they're dots, one path per
 // colour, so a big factory costs a few dozen draw calls instead of thousands. Only so many petals get a glow.
 function drawBeltItems(g,belts,z){
   const is=z*.44;let n=0;for(const q of belts)n+=q[0].items.length;if(!n)return;
   let pg=0;const dots=PHOTO?is<5:(is<7||n>5000),P=dots?new Map():null,r=Math.max(1.3,is*.38);
-  for(const q of belts){const b=q[0],o=DIRS[b.d];
+  // The flowing light: bands 2 tiles apart running along each belt's direction, on belts faster than ~3 tiles/s that
+  // are moving items (a backed-up belt stays still). Brightest at top speed.
+  const sh=FXLITE?0:Math.min(1,Math.max(0,(BV-3)/4)),SH=sh?new Path2D():null,sr=dots?r*1.15:is*.42;
+  for(const q of belts){const b=q[0],o=DIRS[b.d],lit=sh&&(b.rate||0)>.5;
     for(const it of b.items){const p=it.p,e=DIRS[it.f],a=(1-p)*(1-p)*.5,c=p*p*.5,px=b.x+.5+e[0]*a+o[0]*c,py=b.y+.5+e[1]*a+o[1]*c,sx=w2sx(px),sy=w2sy(py);
+      if(lit){let w=((px*o[0]+py*o[1]-BELT_PH)/2)%1;if(w<0)w+=1;if(w<.24){SH.moveTo(sx+sr,sy);SH.arc(sx,sy,sr,0,6.2832)}}
       if(dots){const col=ITEM_TINT[BASE_OF[it.t]||it.t]||'#c8c0ea';let pa=P.get(col);if(!pa){pa=new Path2D();P.set(col,pa)}pa.moveTo(sx+r,sy);pa.arc(sx,sy,r,0,6.2832)}
       else g.drawImage(SPR[it.t],sx-is/2,sy-is/2,is,is);
       if(pg<(FXLITE?0:PHOTO?1e9:300)&&(it.t==='petal'||BASE_OF[it.t]==='petal')){pg++;glow(px,py,.6,'#f3c25a',.4)}}}
   if(dots){g.lineWidth=Math.max(1,r*.35);g.strokeStyle='rgba(16,12,30,.7)';for(const [col,pa] of P){g.stroke(pa);g.fillStyle=col;g.fill(pa)}}
+  if(SH){g.save();g.globalCompositeOperation='lighter';g.fillStyle=`rgba(255,236,190,${(.13+.19*sh).toFixed(3)})`;g.fill(SH);g.restore()}
 }
 function makeBuildingIcons(){
   for(const t of Object.keys(B)){
@@ -2964,7 +2975,7 @@ function render(rdt){
   GL=[];
   const bx0=Math.floor(s2wx(0))-3,bx1=Math.ceil(s2wx(VW))+1,by0=Math.floor(s2wy(0))-3,by1=Math.ceil(s2wy(VH))+1,belts=[],mach=[];
   const bpb=[];for(const b of S.bs.values()){if(CUT&&CUT.gone.has(b.id))continue;if(b.x+b.w<bx0||b.x>bx1||b.y+b.w<by0||b.y>by1)continue;(b.t==='belt'?(b.bp?bpb:belts):mach).push([b,w2sx(b.x),w2sy(b.y)])}
-  drawBeltLayer(g,belts,z,S.time);
+  BELT_PH=(BELT_PH+(speed>0&&!SHOT?rdt:0)*beltVis())%3000;drawBeltLayer(g,belts,z,BELT_PH);
   if(bpb.length){g.globalAlpha=.38;drawBeltLayer(g,bpb,z,0);g.globalAlpha=1;const pth=new Path2D();for(const [b,x,y] of bpb)beltPath(pth,b,x,y,z);g.save();g.setLineDash([3,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.8)';g.lineWidth=1.3;g.stroke(pth);g.restore()}
   drawBeltItems(g,belts,z);
   const ghost=new Path2D();let ghN=0;
@@ -4510,7 +4521,7 @@ elPB.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PAS
 function drawOverlays(g,z){
   if(G.m==='line'&&G.a&&G.b){
     const tl=lineTiles(G.a,G.b),bl=tl.map(([x,y,d])=>[{t:'belt',x,y,d,w:1,vin:opp(d),items:[]},w2sx(x),w2sy(y)]);
-    g.globalAlpha=.6;drawBeltLayer(g,bl,z,S.time);g.globalAlpha=1;
+    g.globalAlpha=.6;drawBeltLayer(g,bl,z,BELT_PH);g.globalAlpha=1;
     g.strokeStyle='rgba(255,115,120,.9)';g.lineWidth=2;tl.forEach(([x,y])=>{const q=at(x,y);if((q&&q.t!=='belt'&&q.t!=='junction')||!inLim(x,y))g.strokeRect(w2sx(x)+1,w2sy(y)+1,z-2,z-2)});
     const e=tl[tl.length-1];g.font='600 13px '+fontF();g.fillStyle='#ece9f7';g.fillText(String(tl.length),w2sx(e[0])+z+4,w2sy(e[1])+z*.5+4);
   }
