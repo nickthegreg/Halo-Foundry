@@ -380,10 +380,11 @@ function accept(nb,t,side,p0){
       // spacing; otherwise outputs round down to every other tick and fast conveyors run at about half speed.
       if(p0==null){if(L&&L.p<SP-BV*STEP_DT)return false;nb.items.push({t,p:L?Math.min(0,L.p-SP):0,f:side});return true}
       if(L&&L.p<SP)return false;
-      nb.items.push({t,p:Math.max(0,Math.min(p0,L?L.p-SP:1)),f:side});return true;}
+      // an empty belt that has already moved this tick lets an item carry straight on
+      const run=nb._tk===TK;nb.items.push({t,p:Math.max(0,Math.min(p0,L?L.p-SP:run?p0:1)),f:side});if(run&&!L&&p0>=1)beltFlush(nb);return true;}
     case 'junction':{const lane=nb.lanes[side],L=lane[lane.length-1];
       if(p0==null){if(L&&L.p<SP-BV*STEP_DT)return false;lane.push({t,p:L?Math.min(0,L.p-SP):0,d:opp(side)});return true}
-      if(L&&L.p<SP)return false;lane.push({t,p:Math.max(0,Math.min(p0,L?L.p-SP:1)),d:opp(side)});return true;}
+      if(L&&L.p<SP)return false;const run=nb._tk===TK;lane.push({t,p:Math.max(0,Math.min(p0,L?L.p-SP:run?p0:1)),d:opp(side)});if(run&&!L&&p0>=1)laneFlush(nb,lane);return true;}
     case 'smelter':case 'foundry':{
       const u=worth(t);t=BASE_OF[t]||t;
       if(!SMELT[t]||(t==='voidstone'&&nb.t!=='foundry')||nb.inN+u>Math.max((nb.t==='foundry'?30:6)*TIN[nb.dn|0],2*TIN[nb.dn|0]+4)||(nb.inN>0&&nb.inT!==t))return false;
@@ -391,7 +392,7 @@ function accept(nb,t,side,p0){
     case 'fab':case 'fab2':case 'assembler':{
       if(!nb.rec)return false;const u=worth(t);t=BASE_OF[t]||t;const k=TIN[nb.dn|0],need=(recIn(nb.rec)[t]||0)*k;if(!need)return false;
       const c=nb.buf[t]||0;if(c+u>Math.max(need*2,4*k)+3)return false;nb.buf[t]=c+u;return true;}
-    case 'splitter':case 'sorter':if(nb.hold)return false;nb.hold=t;nb.hf=side;return true;
+    case 'splitter':case 'sorter':if(nb.hold){splitOut(nb);if(nb.hold)return false}nb.hold=t;nb.hf=side;splitOut(nb);return true;
     case 'batcher':{
       if(side===nb.d)return false;const has=Object.keys(nb.ratio).length;
       if(has&&!nb.ratio[BASE_OF[t]||t])return false;
@@ -433,7 +434,8 @@ function edgeTile(b,d,i){const w=b.w||1;return d===1?[b.x+w,b.y+i]:d===3?[b.x-1,
 function pushPorts(b,t,ports){const n=ports.length,s=(b.rr||0)%n;for(let k=0;k<n;k++){const i=(s+k)%n,[d,j]=ports[i],o=edgeTile(b,d,j),nb=at(o[0],o[1]);if(nb&&nb!==b&&accept(nb,t,opp(d))){b.rr=(i+1)%n;return true}}return false}
 function outPorts(b){return b.t==='deepdrill'?[[b.d,0],[opp(b.d),0],[b.d,1],[opp(b.d),1]]:(b.t==='foundry'||b.t==='separator'||b.t==='railterm')?[[b.d,0],[b.d,1],[b.d,2]]:null}
 function bCount(){let n=0;for(const b of S.bs.values())if(b.t!=='belt'&&b.t!=='junction'&&b.t!=='core')n++;return n}
-function drillCap(b){return b.t==='deepdrill'?8:1}
+// A drill holds what it digs in a tick (more for a fast drill) until it's handed on
+function drillCap(b){return Math.max(b.t==='deepdrill'?8:1,b._rc||0)}
 // Deep Drills never run dry: with nothing left in reach they dig bedrock at this share of their speed
 const BEDROCK=.2;
 function bedrockK(){return famN('earth')>=3?.4:BEDROCK}
@@ -528,9 +530,10 @@ function sim(dt){relFresh();
         const P=ORE_P[b.ore];
         b.active=b.out<drillCap(b)&&!b.dep&&!b.wait&&drillHasOut(b);
         const deep=b.t==='deepdrill';
+        {const k=dt*sat*P.rate*drillMult(b)*momK(b);b._rc=k>1?Math.ceil(k)+1:0}
         if(b.active){b.prog+=dt*sat*P.rate*drillMult(b)*momK(b)*(b.bed?bedrockK():1);b.ang+=dt*sat*(3+P.rate*3)*(b.bed?.4:1);
-          // a Drill digs once a tick at most; a Deep Drill up to four times, one for each of its slots
-          for(let n=0;n<(deep?4:1)&&b.prog>=1&&b.out<drillCap(b);n++){let mo=mineOne(b);
+          // no per-tick limit beyond a generous safety cap: fast drills dig as often as their speed allows
+          for(let n=0;n<(deep?128:64)&&b.prog>=1&&b.out<drillCap(b);n++){let mo=mineOne(b);
             if(mo>0&&b.bed)b.bed=false;
             if(mo<=0&&deep){if(!b.bed){b.bed=true;b.prog=Math.min(b.prog,1)}mo=2}
             if(mo<0){b.prog=1;b.wait=true;b.active=false;break}
@@ -539,26 +542,21 @@ function sim(dt){relFresh();
             b.prog-=1;if(deep&&b.dn===1&&Math.random()<.06*nupLv('overpack'))b.op=(b.op||0)+1;else b.out++;stat('p',dOut(b,b.ore));if(deep&&Math.random()<.1*nupLv('echo')){b.out++;stat('p',dOut(b,b.ore))}if(!n)sfx('drill',b.x+.5,b.y+.5,b.ore)}
           if(deep&&b.prog>4)b.prog=4}
         if(b.op>0&&PACK_OF[b.ore]&&pushPorts(b,PACK_OF[b.ore],outPorts(b)))b.op--;
-        if(deep){for(let n=0;n<4&&b.out>0;n++){if(pushPorts(b,dOut(b,b.ore),outPorts(b)))b.out--;else break}}
-        else if(b.out>0&&pushDir(b,dOut(b,b.ore),b.d))b.out--;
+        if(deep){for(let n=0;n<128&&b.out>0;n++){if(pushPorts(b,dOut(b,b.ore),outPorts(b)))b.out--;else break}}
+        else for(let n=0;n<64&&b.out>0;n++){if(pushDir(b,dOut(b,b.ore),b.d))b.out--;else break}
         break;}
-      case 'junction':
-        for(const lane of b.lanes){
-          for(let i=0;i<lane.length;i++){const it=lane[i],lim=i===0?1+BV*dt:lane[i-1].p-SP;it.p=Math.min(it.p+BV*dt,Math.max(lim,it.p))}
-          if(lane.length&&lane[0].p>=1){if(pushDir(b,lane[0].t,lane[0].d,lane[0].p-1))lane.shift();else lane[0].p=1}
-        }
-        break;
-      case 'combustor':if(b.ember>0&&pushDir(b,'ember',b.d))b.ember--;break;
-      case 'reactor':if(b.nova>0){addInv('nova',b.nova);b.nova=0;novaFound()}if(b.husk>0&&pushDir(b,'husk',b.d))b.husk--;break;
+      case 'junction':break;   // moved in beltsTick with the conveyors
+      case 'combustor':for(let n=0;n<64&&b.ember>0;n++){if(pushDir(b,'ember',b.d))b.ember--;else break}break;
+      case 'reactor':if(b.nova>0){addInv('nova',b.nova);b.nova=0;novaFound()}for(let n=0;n<64&&b.husk>0;n++){if(pushDir(b,'husk',b.d))b.husk--;else break}break;
       case 'smelter':case 'foundry':{const F=b.t==='foundry';let carry=0;
-        // a Foundry can finish up to three batches a tick and fill all three of its slots, like three Smelters
-        for(let n=0;n<(F?3:1);n++){
+        // several batches can finish in one tick on a fast moon (a Foundry fills all three of its slots)
+        for(let n=0;n<(F?24:8);n++){
           if(!b.run&&b.inN>=TIN[b.dn|0]&&b.outN<(F?24:4)&&(b.outN===0||b.outT===SMELT[b.inT])){b.run=true;b.prog=n?carry:0;b.cur=SMELT[b.inT];b.ct=voyTime()*TT[b.dn|0]*SMELT_T[b.inT]*(b.inT==='voidstone'?(orbDone('zerog')?.5:1)*(orbDone('temper')?1/1.5:1):1);stat('c',b.inT,TIN[b.dn|0]);b.inN-=TIN[b.dn|0];if(!b.inN)b.inT=null}
           if(!n)b.active=b.run;if(!b.run)break;
           if(!n)b.prog+=dt*sat*momK(b)*(B[b.t].mult||1)*rp('smelt')*(F?1+.1*nupLv('crucible'):1)/(b.ct||1);
           if(b.prog>=1){b.run=false;carry=b.prog-1;b.outT=b.cur;b.outN++;stat('p',dOut(b,b.cur));if(!n)sfx('smelt',b.x+.5,b.y+.5)}else break}
         b.heat+=((b.run?sat:0)-b.heat)*Math.min(1,dt*2.5);
-        for(let n=0;n<(F?3:1)&&b.outN>0;n++){if(F?pushPorts(b,dOut(b,b.outT),outPorts(b)):pushDir(b,dOut(b,b.outT),b.d)){b.outN--;if(!b.outN)b.outT=null}else break}}
+        for(let n=0;n<64&&b.outN>0;n++){if(F?pushPorts(b,dOut(b,b.outT),outPorts(b)):pushDir(b,dOut(b,b.outT),b.d)){b.outN--;if(!b.outN)b.outT=null}else break}}
         break;
       case 'fab':case 'fab2':case 'assembler':{
         const r=b.rec&&RECIPES[b.rec];
@@ -568,7 +566,7 @@ function sim(dt){relFresh();
         }
         b.active=b.run;
         if(b.run){b.prog+=dt*sat*momK(b)*(B[b.t].mult||1)*rp('fab')*recSpd(b.rec)/(r.t*TT[fabDn(b)]*voyTime());b.ang+=dt*sat*2;if(b.prog>=1){b.run=false;const ro=recOut(b.rec);b.outN+=ro;if(runeOn('echorune')&&(b.ec=(b.ec||0)+1)%10===0){b.outN+=ro;stat('p',dOut(b,b.rec),ro)}stat('p',dOut(b,b.rec),ro);{const x=dupN();b._dx=x;if(x){b.outN+=ro*x;stat('p',dOut(b,b.rec),ro*x)}}if(b.rec==='lattice'&&orbLv('reclaim')){const made=ro*(1+(b._dx||0))*worth(dOut(b,'lattice')),e=made*Math.min(1,.1*orbLv('reclaim')),n=Math.floor(e)+(Math.random()<e%1?1:0);if(n){addInv('husk',n);stat('p','husk',n)}}sfx('craft',b.x+b.w/2,b.y+b.w/2)}}
-        if(r&&b.outN>0&&pushDir(b,dOut(b,b.rec),b.d))b.outN--;
+        if(r)for(let n=0;n<64&&b.outN>0;n++){if(pushDir(b,dOut(b,b.rec),b.d))b.outN--;else break}
         break;}
       case 'batcher':{
         // two output slots run at once, each with its own queue of whole sets
@@ -590,16 +588,7 @@ function sim(dt){relFresh();
           }
         }
         break;}
-      case 'splitter':
-        if(b.hold){const ds=[b.d,(b.d+3)&3,(b.d+1)&3],bk=b.hf;if(b.pri!=null&&ds[b.pri]!==bk&&pushDir(b,b.hold,ds[b.pri]))b.hold=null;else for(let k=0;k<3;k++){const i=(b.rr+k)%3;if(i===b.pri||ds[i]===bk)continue;if(pushDir(b,b.hold,ds[i])){b.hold=null;b.rr=(i+1)%3;break}}}
-        break;
-      case 'sorter':
-        if(b.hold){
-          const all=[b.d,(b.d+3)&3,(b.d+1)&3],sd=b.sd||0,pick=all[sd],rest=all.filter((_,i)=>i!==sd);
-          if(!b.filter||(BASE_OF[b.hold]||b.hold)===b.filter){if(pushDir(b,b.hold,pick))b.hold=null}
-          else{for(let k=0;k<2;k++){const i=(b.rr+k)%2;if(rest[i]===b.hf&&rest[1-i]!==b.hf)continue;if(pushDir(b,b.hold,rest[i])){b.hold=null;b.rr=(i+1)%2;break}}}
-        }
-        break;
+      case 'splitter':case 'sorter':splitOut(b);break;
       case 'uplink':
         b.active=b.q.length>0;b.ph+=dt*(b.active?sat*3:0.6);
         if(b.active){b.prog+=dt*sat*uplinkRate(b);while(b.prog>=1&&b.q.length){const t=b.q.shift();deliver(t);if(!NO_DUP.includes(t))for(let k=dupN();k>0;k--)deliver(t,true);b.prog-=1}if(!b.q.length)b.prog=0}
@@ -616,14 +605,14 @@ function sim(dt){relFresh();
         if(!b.run&&b.n>=ratio&&b.outN<2){b.n-=ratio;b.run=true;b.prog=0}
         b.ang+=dt*(b.active?sat*2.5:0);
         if(b.run){b.prog+=dt*sat/3;if(b.prog>=1){b.run=false;b.outN++;stat('p','aether');S.refined=(S.refined||0)+1}}
-        if(b.outN>0&&pushDir(b,'aether',b.d))b.outN--;
+        for(let n=0;n<64&&b.outN>0;n++){if(pushDir(b,'aether',b.d))b.outN--;else break}
         break;}
       case 'core':b.ang+=dt*0.35;break;
       case 'separator':{
         if(!b.run&&b.n>=1000&&sepTot(b)<500){b.n-=1000;stat('c','starsand',1000);b.run=true;b.prog=0}
         b.active=b.run;b.ang+=dt*(b.run?sat*2:.1);
         if(b.run){b.prog+=dt*sat*(orbDone('sieve')?2:1)/20;if(b.prog>=1){b.run=false;sepBatch(b);sfx('smelt',b.x+1.5,b.y+1.5)}}
-        for(let k=0;k<9;k++){if(!b.nx){b.nx=sepPick(b);if(!b.nx)break}if(pushPorts(b,b.nx,outPorts(b))){b.oq[b.nx]--;if(b.oq[b.nx]<=0)delete b.oq[b.nx];b.nx=null}else break}
+        for(let k=0;k<64;k++){if(!b.nx){b.nx=sepPick(b);if(!b.nx)break}if(pushPorts(b,b.nx,outPorts(b))){b.oq[b.nx]--;if(b.oq[b.nx]<=0)delete b.oq[b.nx];b.nx=null}else break}
         break;}
       case 'compressor':{
         if(!b.run&&!b.outN&&b.inN>=(b.mode===2?1:TIN[b.mode+1])){b.run=true;b.prog=0;b.cur=b.inT;b.inN-=b.mode===2?1:TIN[b.mode+1];if(!b.inN)b.inT=null}
@@ -636,21 +625,46 @@ function sim(dt){relFresh();
       case 'dock':dockTick(b,dt,sat0);break;
       case 'remains':remainsTick(b,dt);break;
       case 'artillery':b.ang+=dt*.15;break;
-      case 'stock':for(let k=0;k<2&&b.n>0;k++){if(pushDir(b,b.it,b.d)){b.n--;if(!b.n)b.it=null}else break}break;
+      case 'stock':for(let k=0;k<64&&b.n>0;k++){if(pushDir(b,b.it,b.d)){b.n--;if(!b.n)b.it=null}else break}break;
       case 'railterm':railTick(b,dt,sat);break;
-      case 'belt':{
-        const its=b.items;
-        for(let i=0;i<its.length;i++){
-          const it=its[i],lim=i===0?1+BV*dt:its[i-1].p-SP;
-          it.p=Math.min(it.p+BV*dt,Math.max(lim,it.p));
-        }
-        // an item that crosses the edge mid-tick keeps the extra distance on the next tile, so throughput doesn't depend on the tick rate
-        if(its.length&&its[0].p>=1){if(pushDir(b,its[0].t,b.d,its[0].p-1)){its.shift();b.fc=(b.fc||0)+1}else its[0].p=1}
-        break;}
+      case 'belt':break;   // moved in beltsTick, downstream first
     }
   }
+  beltsTick(dt);
 }
-
+// ---------- conveyors ----------
+// Conveyors have no speed limit. Each tick they're moved downstream first (the belt an item is heading for has
+// already moved), every item that reaches the end is handed on, not just one, and an item that crosses an edge keeps
+// its extra distance; if it lands on an empty belt that has already moved this tick it carries straight on. So items
+// can cross several tiles a tick, and the work done follows how many items flow, not how fast belts are.
+let TK=0;const BO={list:[],n:-1,t:0};
+function beltOrder(){
+  // Conveyors and crossings, each ordered after everything it feeds (longest path to the end of its line), so a tile
+  // always moves after the tile its items go to. Loops are broken anywhere.
+  const list=[],st=new Map(),dist=new Map();
+  for(const b of S.bs.values())if((b.t==='belt'||b.t==='junction')&&!b.bp)list.push(b);
+  const node=(x,y)=>{const q=at(x,y);return q&&(q.t==='belt'||q.t==='junction')&&!q.bp?q:null};
+  const succ=b=>{if(b.t==='belt'){const o=outTile(b,b.d),q=node(o[0],o[1]);return q&&q!==b?[q]:[]}
+    const out=[];for(let d=0;d<4;d++){const o=outTile(b,d),q=node(o[0],o[1]);if(!q||q===b)continue;if(q.t==='belt'){const back=outTile(q,q.d);if(back[0]===b.x&&back[1]===b.y)continue}out.push(q)}return out};
+  for(const b0 of list){if(st.has(b0))continue;const stk=[[b0,succ(b0),0]];st.set(b0,1);
+    while(stk.length){const f=stk[stk.length-1],[b,ss]=f;
+      if(f[2]<ss.length){const q=ss[f[2]++];const sq=st.get(q);if(!sq){st.set(q,1);stk.push([q,succ(q),0])}continue}
+      let d=0;for(const q of ss)if(st.get(q)===2)d=Math.max(d,dist.get(q)+1);dist.set(b,d);st.set(b,2);stk.pop()}}
+  list.sort((a,c)=>dist.get(a)-dist.get(c));BO.list=list;BO.n=S.bs.size;BO.t=S.time}
+function laneFlush(b,lane){while(lane.length&&lane[0].p>=1){if(pushDir(b,lane[0].t,lane[0].d,lane[0].p-1))lane.shift();else{lane[0].p=1;for(let i=1;i<lane.length;i++)lane[i].p=Math.min(lane[i].p,lane[i-1].p-SP);break}}}
+function beltFlush(b){const its=b.items;
+  while(its.length&&its[0].p>=1){if(pushDir(b,its[0].t,b.d,its[0].p-1)){its.shift();b.fc=(b.fc||0)+1}else{its[0].p=1;for(let i=1;i<its.length;i++)its[i].p=Math.min(its[i].p,its[i-1].p-SP);break}}}
+function moveRun(its,mv){for(let i=0;i<its.length;i++){const it=its[i];it.p=i===0?it.p+mv:Math.min(it.p+mv,Math.max(its[i-1].p-SP,it.p))}}
+function beltsTick(dt){TK++;if(BO.n!==S.bs.size||S.time-BO.t>1)beltOrder();const mv=BV*dt;
+  for(const b of BO.list){if(b.bp)continue;
+    if(b.t==='junction'){for(const lane of b.lanes){moveRun(lane,mv)}b._tk=TK;for(const lane of b.lanes)laneFlush(b,lane);continue}
+    moveRun(b.items,mv);b._tk=TK;beltFlush(b)}}
+function splitOut(b){if(!b.hold||b._busy)return;const h=b.hold;b._busy=true;
+  try{if(b.t==='splitter'){const ds=[b.d,(b.d+3)&3,(b.d+1)&3],bk=b.hf;if(b.pri!=null&&ds[b.pri]!==bk&&pushDir(b,h,ds[b.pri]))b.hold=null;else for(let k=0;k<3;k++){const i=(b.rr+k)%3;if(i===b.pri||ds[i]===bk)continue;if(pushDir(b,h,ds[i])){b.hold=null;b.rr=(i+1)%3;break}}}
+    else{const all=[b.d,(b.d+3)&3,(b.d+1)&3],sd=b.sd||0,pick=all[sd],rest=all.filter((_,i)=>i!==sd);
+      if(!b.filter||(BASE_OF[h]||h)===b.filter){if(pushDir(b,h,pick))b.hold=null}
+      else{for(let k=0;k<2;k++){const i=(b.rr+k)%2;if(rest[i]===b.hf&&rest[1-i]!==b.hf)continue;if(pushDir(b,h,rest[i])){b.hold=null;b.rr=(i+1)%2;break}}}}}
+  finally{b._busy=false}}
 // ================= late game: Separator, Spaceport, orbital labs, Halo Ring, Mag-rail =================
 // ---------- Separator ----------
 function sepTot(b){let n=0;for(const k in b.oq)n+=b.oq[k];return n}
@@ -4684,7 +4698,8 @@ function cutStep(rdt){const C=CUT,M=C.mon,t0=C.t;C.t+=rdt;const t=C.t;
   if(C.kind===1&&t>=61)C.fade=Math.min(1,(t-61)/2.5);if(C.kind===2&&t>=37)C.fade=Math.min(1,(t-37)/2);
   if((C.kind===1&&t>=64)||(C.kind===2&&t>=39.5))tqEnd()}
 // walking: crush whatever it steps on
-function tqStomp(C,r){const M=C.mon;for(const b of S.bs.values()){if(C.gone.has(b.id)||b.t==='core')continue;const w=b.w||1;
+const TQ_SPARE=new Set(['core','artillery','remains',...ONE_OF]);
+function tqStomp(C,r){const M=C.mon;for(const b of S.bs.values()){if(C.gone.has(b.id)||TQ_SPARE.has(b.t)||b.bp)continue;const w=b.w||1;
   if(Math.hypot(b.x+w/2-M.x,b.y+w/2-M.y)<r+w*.45){C.gone.add(b.id);C.rub.push({x:b.x,y:b.y,w,sd:b.id*7919%997,belt:b.t==='belt'});if(w>1||Math.random()<.35){burst(b.x+w/2,b.y+w/2,'#ffb070',w>1?26:8);if(Math.random()<.6)PARTS.push({k:'smoke',x:b.x+w/2,y:b.y+w/2,vx:(Math.random()-.5),vy:-.3,life:2,max:2,r:.5*w})}}}}
 function tqPrints(C){const M=C.mon;if(M.sc<1)return;const d=Math.hypot(M.x-(C.lpx||M.x),M.y-(C.lpy||M.y));C.trav=(C.trav||0)+d;C.lpx=M.x;C.lpy=M.y;
   if(C.trav>=1.3){C.trav=0;C.side=-(C.side||1);const ca=Math.cos(M.ang),sa=Math.sin(M.ang),u=1.25,fw=(C.side>0?1.6:-1.5)*u,lat=C.side*2.1*u;
@@ -4712,8 +4727,11 @@ function tqWalk1(C,t,rdt){tqPrints(C);const M=C.mon,f=lerpTab(TQ_WALK,t),nx=C.sx
   if(t>=60)C.shake=Math.max(0,1.5-(t-60)*.6)}
 function tqFight2(C,t,rdt){const M=C.mon;tqPrints(C);
   if(!C.panAt){const real=C.guns.filter(g=>g[2]);const G=real.length?real:C.guns;let best=G[0],bn=-1;for(const g of G){let n=0;for(const h of G)if(Math.hypot(h[0]-g[0],h[1]-g[1])<10)n++;if(n>bn){bn=n;best=g}}C.panAt=[best[0],best[1]]}
-  // it lumbers a few tiles toward the Core, then the shells pin it in place
-  const f=t<15?0:Math.min(.18,(t-15)/30);if(!M.dead){M.x=C.sx+(C.cx-C.sx)*f;M.y=C.sy+(C.cy-C.sy)*f;M.step+=rdt*(t<20?1.2:.4)}
+  // it keeps marching on the Core under fire, crushing what it steps on, until the shells bring it down well short
+  // of the Core (pulses rebuild the wreckage afterwards)
+  if(C.fmax==null){const D=Math.hypot(C.cx-C.sx,C.cy-C.sy);C.fmax=Math.max(0,Math.min(.8,(D-10)/D))}
+  const f=t<14?0:Math.min(C.fmax,C.fmax*(t-14)/20);
+  if(!M.dead){const nx=C.sx+(C.cx-C.sx)*f,ny=C.sy+(C.cy-C.sy)*f,mv=Math.hypot(nx-M.x,ny-M.y),sw=Math.sin(t*.7)*.8*f;M.x=nx+Math.cos(M.ang+1.571)*sw;M.y=ny+Math.sin(M.ang+1.571)*sw;M.step+=mv*1.6+rdt*.3;if(M.sc>=1)tqStomp(C,2.6)}
   M.hit=Math.max(0,M.hit-rdt*2.5);
   // twelve volleys from every battery; each shell arcs over the moon and lands on it
   // twelve volleys; every battery fires in each (up to 200 shown at once), and each shell drawn stands for its share
@@ -4736,9 +4754,10 @@ function tqEnd(){const C=CUT;CUT=null;TQ_TEST=C.tester;if(!C.tester){META.tqSeen
     if(!C.tester){setTq(2);META.tqK=META.tqK||{};META.tqK[CUR]=tqKills()+1;saveMeta();
       // the shells this kill used come out of the batteries, fullest first
       let need=C.need;const bats=[...S.bs.values()].filter(b=>b.t==='artillery'&&!b.bp).sort((a,b)=>(b.n||0)-(a.n||0));for(const b of bats){if(need<=0)break;const u=Math.min(b.n||0,need);b.n=(b.n||0)-u;need-=u}}
+    let wreck=0;if(!C.tester){for(const id of C.gone){const b=S.bs.get(id);if(!b||b.bp)continue;b.bp=true;delete b.mat;if(b.t==='belt')b.items=[];if(b.lanes)b.lanes=b.lanes.map(()=>[]);wreck++}if(wreck)dirty=true}
     S.relics=S.relics||[];const fang=!C.tester&&!S.relics.includes('slayer');if(fang)S.relics.push('slayer');const lrune=!C.tester&&runeAge()?runeGrant('l'):null;
     const spot=C.tester?null:tqRemainsSpot(C.mon.x,C.mon.y);if(spot&&!C.tester){const r=place('remains',spot[0],spot[1],0,true);if(r&&typeof r==='object')r.bp=false}
-    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>${fmtN(C.need)} shells, and it finally fell. It will be back when a Bore next reaches the heart, harder to kill: ${fmtN(shellsNeed())} shells next time.</p>${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${lrune?`<p>From its hoard, a Legendary rune: <strong>${runeName(lrune)}</strong>.</p>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
+    save();openModal(`<span class="eyebrow">Victory</span><h1>The Tarrasque is slain</h1><p>${fmtN(C.need)} shells, and it finally fell. It will be back when a Bore next reaches the heart, harder to kill: ${fmtN(shellsNeed())} shells next time.</p>${wreck?`<p>It crushed ${wreck} building${wreck===1?'':'s'} on its way in. Pulses are already rebuilding ${wreck===1?'it':'them'}, free of charge.</p>`:''}${spot?'<p>Its <strong>remains</strong> lie where it fell. Every Drill touching them mines Starseeds and Nova shards straight to the Core.</p>':''}${fang?`<p>And for the slayer, a Relic like no other:</p><div class="ms-list">${relicCard('slayer','')}</div>`:''}${lrune?`<p>From its hoard, a Legendary rune: <strong>${runeName(lrune)}</strong>.</p>`:''}${C.tester?'<p class="desc">Tester run: nothing was spent or given.</p>':''}<button class="btn primary" data-tq="win">Onward</button>`);
     if(!C.tester)setTimeout(heartReward,600)}}
 function tqLost(){openModal(`<span class="eyebrow">Deep Core Bore</span><h1>The moon is lost</h1><p>The Tarrasque crushed the Core and slid back into the deep. Nothing we built could stop it.</p><p>You can <strong>Ascend</strong> and start fresh on a new moon, with your Starseeds as usual. There, we’ll have artillery ready to develop.</p><p>Or you can <strong>turn back time</strong> to just before the Bore reached the heart and keep this moon. The Bore drops back a stage, and Artillery is yours to build right here.</p>
       <div class="actions">${TQ_TEST?'<button class="btn primary" data-tq="win">Back to the game (tester run)</button>':'<button class="btn primary" data-tq="asc">Ascend</button><button class="btn" data-tq="back">Turn back time</button>'}</div>`);TQ_PEND=TQ_TEST?0:1}
