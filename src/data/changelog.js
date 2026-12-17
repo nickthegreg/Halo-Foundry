@@ -1,6 +1,10 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:123,date:'2026-12-16',title:'See the whole moon',items:[
+    'You can zoom out until the whole moon fits on screen (and, once you have Barge Docks, the space around it). Far out, machines are drawn as simple blocks in their own colours, so even a huge factory stays smooth.',
+    'The halo’s sparkles now only show when you’re zoomed in close; further out it’s just the soft glow.'
+  ]},
   {n:122,date:'2026-12-16',title:'Your halo, in lights',items:[
     'Everything you launch now lights up the moon: each petal in orbit is a bead of coloured light and each Lattice core lights a whole tile, spreading out from the Core and slowly circling the moon. Close up it sparkles; from afar it’s a soft glow that never washes out the factory. Light effects turns it off.',
     'The running light on conveyors now only shows on belts moving 30 or more items a second.'

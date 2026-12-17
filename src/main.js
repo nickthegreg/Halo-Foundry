@@ -1983,8 +1983,8 @@ function setBiome(k){if(!BIOMES[k]||k===BIOME)return;BIOME=k;document.body.datas
 const GT=20,CH=32,CPX=CH*GT,CHUNKS=new Map();let chunkBudget=0,CHUNK_MAX=40;
 // Ground chunks come in three resolutions (20, 15 and 10 px a tile): zoomed out, a smaller copy is drawn instead of
 // shrinking the full one every frame. While a chunk at the right size is being made, any other size stands in.
-const CK=[1,.75,.5],ckey=(cx,cy,li)=>(cy*1000+cx)*4+li;
-function chunkLv(z){const d=z*DPR;return d>=16?0:d>=11?1:2}
+const CK=[1,.75,.5,.25,.1],ckey=(cx,cy,li)=>(cy*1000+cx)*8+li;
+function chunkLv(z){const d=z*DPR;return d>=16?0:d>=11?1:d>=6?2:d>=3?3:4}
 function chunkDrop(cx,cy){for(let li=0;li<CK.length;li++)CHUNKS.delete(ckey(cx,cy,li))}
 function chunkEach(cx,cy,f){for(let li=0;li<CK.length;li++){const c=CHUNKS.get(ckey(cx,cy,li));if(c)f(c,CK[li])}}
 function chunkCv(cx,cy,li){
@@ -2922,6 +2922,7 @@ function drawBeltLayer(g,list,s,tm){
   g.lineCap='butt';g.lineJoin='round';
   g.lineWidth=s*.72;g.strokeStyle='#211e33';g.stroke(p);
   g.lineWidth=s*.58;g.strokeStyle='#4c4774';g.stroke(p);
+  if(s<6)return;
   g.save();g.setLineDash([s*.075,s/3-s*.075]);g.lineDashOffset=-((tm*s)%(s/3));g.lineWidth=s*.36;g.strokeStyle='rgba(243,194,90,.26)';g.stroke(p);g.restore();
 }
 // Items on conveyors. Close up each is a sprite; zoomed out (or with a huge number on screen) they're dots, one path per
@@ -2941,6 +2942,7 @@ function drawBeltItems(g,belts,z){
   if(dots){g.lineWidth=Math.max(1,r*.35);g.strokeStyle='rgba(16,12,30,.7)';for(const [col,pa] of P){g.stroke(pa);g.fillStyle=col;g.fill(pa)}}
   if(SH){g.save();g.globalCompositeOperation='lighter';g.fillStyle=`rgba(255,236,190,${(.13+.19*sh).toFixed(3)})`;g.fill(SH);g.restore()}
 }
+const FARCOL={};
 function makeBuildingIcons(){
   for(const t of Object.keys(B)){
     const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');
@@ -2950,6 +2952,8 @@ function makeBuildingIcons(){
     else if(fake.w>1)drawMachine(g,fake,0,0,72/fake.w);
     else drawMachine(g,fake,4,4,64);
     GL=saveGL;ICON_B[t]=c.toDataURL();
+    try{const d=g.getImageData(0,0,72,72).data;let R=0,G2=0,B2=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){R+=d[i];G2+=d[i+1];B2+=d[i+2];n++}
+      if(n){const k=1.25;FARCOL[t]=`rgb(${Math.min(255,R/n*k)|0},${Math.min(255,G2/n*k)|0},${Math.min(255,B2/n*k)|0})`}}catch(_){}
   }
 }
 
@@ -3001,7 +3005,7 @@ function drawHalo(g,z,night){if(FXLITE||!S||(!(S.petals>0)&&!(S.lat>0)))return;
   const sx=w2sx(CX),sy=w2sy(CY),sc=z/HL.k,D=HL.D*sc;if(sx+D/2<0||sy+D/2<0||sx-D/2>VW||sy-D/2>VH)return;
   // beads read as sparkles close up and fade as the field fills; the glow carries the light from afar
   // brightness tops out at a gentle tint however much is in orbit: the denser the light, the lower its alpha
-  const fill=Math.min(1,(HL.np*.7+HL.nl*HL.k*HL.k*.16)/HL.op.length),bead=sc<1.1?0:Math.min(1,(sc-1.1)/1.5)*(1-Math.min(.9,fill*1.5)),glow=(.55+.45*night)*Math.min(1,.3/(fill+.04));
+  const fill=Math.min(1,(HL.np*.7+HL.nl*HL.k*HL.k*.16)/HL.op.length),bead=sc<2?0:Math.min(1,(sc-2)/3)*(1-Math.min(.9,fill*1.5)),glow=(.55+.45*night)*Math.min(1,.3/(fill+.04));
   g.save();g.globalCompositeOperation='lighter';
   for(let L=0;L<2;L++){const tw=.75+.25*Math.sin(S.time*1.2+L*2.9);g.save();g.translate(sx,sy);g.rotate((L?-1:1)*S.time*.01+L*1.7);
     g.imageSmoothingEnabled=true;g.globalAlpha=glow*tw;g.drawImage(HL.gl[L],-D/2,-D/2,D,D);
@@ -3017,7 +3021,8 @@ function glowSpr(col){
 const glowSmC={};
 function glowFor(col,d){if(d*DPR>44)return glowSpr(col);let c=glowSmC[col];if(!c){c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(glowSpr(col),0,0,32,32);glowSmC[col]=c}return c}
 // with Barge Docks open you can look out past the moon's edge at the asteroids
-function clampCam(){const L=S?mapLim():64,sp=S&&isCamp()&&(isUnl('dock')||countOf('dock')),lo=sp?-40:186-L,hi=sp?W+40:198+L;cam.z=Math.max(10,Math.min(84,cam.z));cam.x=Math.max(lo,Math.min(hi,cam.x));cam.y=Math.max(lo,Math.min(hi,cam.y))}
+function zMin(){const L=S?mapLim():64,sp=S&&isCamp()&&(isUnl('dock')||countOf('dock')),ext=sp?W+80:2*L+16;return Math.max(.8,Math.min(10,Math.min(VW,VH)/ext))}
+function clampCam(){const L=S?mapLim():64,sp=S&&isCamp()&&(isUnl('dock')||countOf('dock')),lo=sp?-40:186-L,hi=sp?W+40:198+L;cam.z=Math.max(zMin(),Math.min(84,cam.z));cam.x=Math.max(lo,Math.min(hi,cam.x));cam.y=Math.max(lo,Math.min(hi,cam.y))}
 
 function render(rdt){
   AUvis=0;const z=cam.z,g=ctx;g.setTransform(DPR,0,0,DPR,0,0);
@@ -3038,8 +3043,12 @@ function render(rdt){
   const bpb=[];for(const b of S.bs.values()){if(CUT&&CUT.gone.has(b.id))continue;if(b.x+b.w<bx0||b.x>bx1||b.y+b.w<by0||b.y>by1)continue;(b.t==='belt'?(b.bp?bpb:belts):mach).push([b,w2sx(b.x),w2sy(b.y)])}
   BELT_PH=(BELT_PH+(speed>0&&!SHOT?rdt:0)*beltVis())%3000;drawBeltLayer(g,belts,z,BELT_PH);
   if(bpb.length){g.globalAlpha=.38;drawBeltLayer(g,bpb,z,0);g.globalAlpha=1;const pth=new Path2D();for(const [b,x,y] of bpb)beltPath(pth,b,x,y,z);g.save();g.setLineDash([3,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.8)';g.lineWidth=1.3;g.stroke(pth);g.restore()}
-  drawBeltItems(g,belts,z);
+  const FAR=z<7;
+  if(!FAR||z>=4)drawBeltItems(g,belts,z);
   const ghost=new Path2D();let ghN=0;
+  // far out: every machine is a block in its own colour, all in a few fills
+  if(FAR){const P=new Map();for(const [b,x,y] of mach){if(b.bp){ghost.rect(x,y,b.w*z,b.w*z);ghN++;continue}const c=FARCOL[b.t]||'#8a83b8';let pa=P.get(c);if(!pa){pa=new Path2D();P.set(c,pa)}const m=Math.min(1,z*.08);pa.rect(x+m,y+m,b.w*z-2*m,b.w*z-2*m);if(b.active)AUvis++}
+    for(const [c,pa] of P){g.fillStyle=c;g.fill(pa)}mach.length=0}
   for(const [b,x,y] of mach){
     if(!b.bp){if(b.active)AUvis++;drawMachine(g,b,x,y,z);if(b.dn){const bw=(b.w||1)*z;g.beginPath();g.arc(x+bw-z*.18,y+z*.18,Math.max(3,z*.13),0,7);g.fillStyle=DN_COL[b.dn]||'#8a6bff';g.fill();g.strokeStyle='rgba(8,6,16,.85)';g.lineWidth=Math.max(1,z*.04);g.stroke()}
       if(bneck){const st=badOf(b);if(st&&st===b.bk)b.bkT=(b.bkT||0)+rdt;else{b.bk=st;b.bkT=0}if(st&&b.bkT>1.5){const col=st==='block'?'255,115,120':'242,165,74',a=.55+.25*Math.sin(S.time*3);g.strokeStyle=`rgba(${col},${a})`;g.lineWidth=Math.max(1.5,z*.06);rr(g,x+z*.05,y+z*.05,b.w*z-z*.1,b.w*z-z*.1,z*.18);g.stroke();g.fillStyle=`rgb(${col})`;g.beginPath();g.arc(x+b.w*z-z*.16,y+z*.16,Math.max(2.5,z*.08),0,7);g.fill()}}
@@ -3051,7 +3060,7 @@ function render(rdt){
     GL=sv;ghost.rect(x+2,y+2,b.w*z-4,b.w*z-4);ghN++;
   }
   // all the waiting blueprints' marching outlines in one stroke
-  if(ghN){g.save();g.setLineDash([4,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.85)';g.lineWidth=1.5;g.stroke(ghost);g.restore()}
+  if(ghN){g.save();g.setLineDash(FAR?[]:[4,4]);g.lineDashOffset=-S.time*10;g.strokeStyle='rgba(127,240,208,.85)';g.lineWidth=1.5;g.stroke(ghost);g.restore()}
   drawRails(g,z,wx0-1,wy0-1,wx1+1,wy1+1);
   for(const b of S.bs.values()){if(b.t!=='railterm'||!b.sh||!b.sh.ph||!b.sh.route)continue;const [px,py]=ptAt(b.sh.route,b.sh.d),sx=w2sx(px),sy=w2sy(py);if(sx<-z*2||sy<-z*2||sx>VW+z*2||sy>VH+z*2)continue;
     const full=b.sh.load.length>0;rr(g,sx-z*.36,sy-z*.36,z*.72,z*.72,z*.2);g.fillStyle=full?'#d8dcea':'#6d6690';g.fill();g.strokeStyle='#9fe8ff';g.lineWidth=Math.max(1,z*.05);g.stroke();
@@ -4043,7 +4052,7 @@ cv.addEventListener('pointermove',e=>{
     case 'rline':G.b=tileAt(e.clientX,e.clientY);break;
     case 'pinch':{
       if(ptrs.size<2)break;const [a,b]=[...ptrs.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(a.x-b.x,a.y-b.y)||1;
-      cam.z=Math.max(10,Math.min(84,G.z*d/G.d));cam.x=G.wx-(mx-VW/2)/cam.z;cam.y=G.wy-(my-VH/2)/cam.z;clampCam();break;}
+      cam.z=Math.max(zMin(),Math.min(84,G.z*d/G.d));cam.x=G.wx-(mx-VW/2)/cam.z;cam.y=G.wy-(my-VH/2)/cam.z;clampCam();break;}
   }
 });
 function flushStroke(){if(G.stroke&&G.stroke.length)S.pq.push(G.stroke);G.stroke=null}
@@ -4062,7 +4071,7 @@ function endPtr(e){
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hover=null});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();const wx=s2wx(e.clientX),wy=s2wy(e.clientY);cam.z=Math.max(10,Math.min(84,cam.z*Math.exp(-e.deltaY*.0015)));cam.x=wx-(e.clientX-VW/2)/cam.z;cam.y=wy-(e.clientY-VH/2)/cam.z;clampCam()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const wx=s2wx(e.clientX),wy=s2wy(e.clientY);cam.z=Math.max(zMin(),Math.min(84,cam.z*Math.exp(-e.deltaY*.0015)));cam.x=wx-(e.clientX-VW/2)/cam.z;cam.y=wy-(e.clientY-VH/2)/cam.z;clampCam()},{passive:false});
 window.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   if((e.key==='r'||e.key==='R')&&tool==='paste'&&PASTE){const rb=elPB.querySelector('[data-pb="rot"]');if(rb)rb.click()}
