@@ -1,6 +1,9 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:121,date:'2026-12-16',title:'Tarrasque runes',items:[
+    'Killing the Tarrasque now gives a rune at the usual odds, like an Ascension, instead of a guaranteed Legendary.'
+  ]},
   {n:120,date:'2026-12-16',title:'No speed limit, and a Tarrasque that fights back',items:[
     'Conveyors have no speed limit. They used to top out at 30 items a second; now a full belt carries its speed ÷ 0.34 items a second, however fast that is. Splitters, sorters and crossings pass the full flow, and drills, smelters, foundries, fabricators, refineries and the rest hand on as many items a tick as there’s room for.',
     'The Tarrasque keeps marching on the Core while your artillery shells it, crushing whatever is in its way (never your artillery, the Core or megaprojects). After the kill, pulses rebuild everything it broke, free.'
