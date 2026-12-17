@@ -2929,10 +2929,10 @@ function drawBeltLayer(g,list,s,tm){
 function drawBeltItems(g,belts,z){
   const is=z*.44;let n=0;for(const q of belts)n+=q[0].items.length;if(!n)return;
   let pg=0;const dots=PHOTO?is<5:(is<7||n>5000),P=dots?new Map():null,r=Math.max(1.3,is*.38);
-  // The flowing light: bands 2 tiles apart running along each belt's direction, on belts faster than ~3 tiles/s that
-  // are moving items (a backed-up belt stays still). Brightest at top speed.
-  const sh=FXLITE?0:Math.min(1,Math.max(0,(BV-3)/4)),SH=sh?new Path2D():null,sr=dots?r*1.15:is*.42;
-  for(const q of belts){const b=q[0],o=DIRS[b.d],lit=sh&&(b.rate||0)>.5;
+  // The flowing light: bands 2 tiles apart running along each belt's direction, only on belts actually moving 30 or
+  // more items a second (a backed-up or slower belt stays plain).
+  const sh=FXLITE?0:1,SH=sh?new Path2D():null,sr=dots?r*1.15:is*.42;
+  for(const q of belts){const b=q[0],o=DIRS[b.d],lit=sh&&(b.rate||0)>=30;
     for(const it of b.items){const p=it.p,e=DIRS[it.f],a=(1-p)*(1-p)*.5,c=p*p*.5,px=b.x+.5+e[0]*a+o[0]*c,py=b.y+.5+e[1]*a+o[1]*c,sx=w2sx(px),sy=w2sy(py);
       if(lit){let w=((px*o[0]+py*o[1]-BELT_PH)/2)%1;if(w<0)w+=1;if(w<.24){SH.moveTo(sx+sr,sy);SH.arc(sx,sy,sr,0,6.2832)}}
       if(dots){const col=ITEM_TINT[BASE_OF[it.t]||it.t]||'#c8c0ea';let pa=P.get(col);if(!pa){pa=new Path2D();P.set(col,pa)}pa.moveTo(sx+r,sy);pa.arc(sx,sy,r,0,6.2832)}
@@ -2961,6 +2961,53 @@ const w2sx=x=>(x-cam.x)*cam.z+VW/2,w2sy=y=>(y-cam.y)*cam.z+VH/2;
 const s2wx=x=>(x-VW/2)/cam.z+cam.x,s2wy=y=>(y-VH/2)/cam.z+cam.y;
 const ITEM_TINT={shell:'#d9a84a',iridium:'#c8d4f0',heavy:'#7a8296',magma:'#ff7a3a',he3:'#9fe8ff',quantum:'#ff7ad9',fusion:'#ffd27a',wafer:'#a7b0ee',film:'#3d66d0',composite:'#aab4cc',coil:'#e88a55',photonic:'#9fe8ff',lattice:'#c99bff',ferrite:'#e07a40',cuprite:'#3cc49c',silica:'#c8c0ea',carbon:'#8d7fc8',iron:'#b8c0d6',copper:'#e88a55',glass:'#9fdcf0',gear:'#a3abc0',wire:'#ec9a5e',circuit:'#3aa070',steel:'#7d88a6',lens:'#7fd6ea',motor:'#f08a3c',prism:'#ffd66e',petal:'#f3c25a',frame:'#8a94b0',processor:'#6fe0c0',servo:'#e08a3c',aether:'#c99bff',ember:'#ff6a3d',nova:'#e0c8ff',husk:'#6a5e7c',voidstone:'#6a4cd8',starsand:'#e0b866',rare:'#7ff0d0',slag:'#6a5e66',voidglass:'#8a6bff',slagcrete:'#8a8494',magnet:'#e04848',voidlens:'#a88bff',voidcell:'#8a6bff',gyro:'#f3c25a',hull:'#b8c0d6',guidance:'#72e3b2',kitf:'#ff6a6a',kitv:'#9a6bff',kits:'#f3c25a'};
 const glowCache={},DISCO=['#ffd77a','#ff9fd0','#9fe8ff','#ffffff','#c7b2ff'];
+// ---------- Halo light: everything in orbit shows as light over the moon ----------
+// Each petal in orbit is one bead (1/k² of a tile) and each Lattice core lights a whole tile. They fill in from the
+// Core outward in a fixed random order, painted into two light maps (alternate beads) that turn slowly in opposite
+// directions, so the light traces round the moon and twinkles where they cross. The maps are only repainted when the
+// counts change, and only the new beads are added, so a million launches costs the same each frame as ten.
+const HL={key:'',k:4,R:0,D:0,cv:[null,null],gl:[null,null],tmp:null,op:null,ol:null,np:0,nl:0,at:0};
+const DISCO_RGB=['#ffd77a','#ff9fd0','#9fe8ff','#ffffff','#c7b2ff'].map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+function haloKey(){return S.seed+':'+mapLim()}
+// a fixed order over the cells of a disc: nearer the centre first, with noise (counting sort into 1024 buckets)
+function haloOrder(n,R,rnd){const NB=1024,cnt=new Uint32Array(NB+1),cells=[],bk=[];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const d=Math.hypot(x+.5-n/2,y+.5-n/2)/(n/2);if(d>1)continue;const b=Math.min(NB-1,Math.floor((d*.4+rnd()*.6)*NB));cells.push(y*n+x);bk.push(b);cnt[b+1]++}
+  for(let i=1;i<=NB;i++)cnt[i]+=cnt[i-1];const o=new Uint32Array(cells.length);for(let i=0;i<cells.length;i++)o[cnt[bk[i]]++]=cells[i];return o}
+function haloInit(){const R=Math.ceil(mapLim()*1.15),k=Math.max(3,Math.min(9,Math.floor(1600/(2*R)))),D=R*2*k;HL.key=haloKey();HL.R=R;HL.k=k;HL.D=D;HL.np=0;HL.nl=0;
+  for(let i=0;i<2;i++){const c=HL.cv[i]||document.createElement('canvas');c.width=c.height=D;HL.cv[i]=c;const q=HL.gl[i]||document.createElement('canvas');q.width=q.height=Math.ceil(D/16);HL.gl[i]=q}
+  HL.op=haloOrder(D,R,mulberry((S.seed*2654435761+7)>>>0));HL.ol=haloOrder(R*2,R,mulberry((S.seed*40503+11)>>>0))}
+// the glow: each bead map shrunk in halves (so it averages instead of aliasing) to 1/16 size, drawn back up soft
+function haloGlow(){const tmp=HL.tmp||(HL.tmp=[document.createElement('canvas'),document.createElement('canvas')]);
+  for(let L=0;L<2;L++){let src=HL.cv[L],w=HL.D,n=0;while(w>HL.gl[L].width*1.01&&n<5){const nw=Math.max(HL.gl[L].width,Math.ceil(w/2)),dst=nw===HL.gl[L].width?HL.gl[L]:tmp[n&1];if(dst.width!==nw){dst.width=dst.height=nw}const g=dst.getContext('2d');g.clearRect(0,0,nw,nw);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,0,0,w,w,0,0,nw,nw);src=dst;w=nw;n++}}}
+// add the beads and tiles for the current counts (start over if a count went down)
+function haloPaint(){const np=Math.min(HL.op.length,Math.floor(S.petals||0)),nl=Math.min(HL.ol.length,Math.floor(S.lat||0));
+  if(np===HL.np&&nl===HL.nl)return;const D=HL.D,k=HL.k,n2=HL.R*2;
+  if(np<HL.np||nl<HL.nl){for(const c of HL.cv)c.getContext('2d').clearRect(0,0,D,D);HL.np=0;HL.nl=0}
+  const big=(np-HL.np)+(nl-HL.nl)*k*k>6000;
+  for(let L=0;L<2;L++){const g=HL.cv[L].getContext('2d');
+    if(big){const id=g.getImageData(0,0,D,D),a=id.data;
+      const add=(px,c,al)=>{const j=px*4;a[j]=Math.min(255,a[j]+c[0]*al);a[j+1]=Math.min(255,a[j+1]+c[1]*al);a[j+2]=Math.min(255,a[j+2]+c[2]*al);a[j+3]=Math.min(255,a[j+3]+255*al)};
+      for(let i=HL.nl;i<nl;i++){if((i&1)!==L)continue;const t=HL.ol[i],tx=t%n2,ty=(t/n2)|0;for(let v=0;v<k;v++)for(let u=0;u<k;u++)add((ty*k+v)*D+tx*k+u,[201,155,255],.16)}
+      for(let i=HL.np;i<np;i++){if((i&1)!==L)continue;add(HL.op[i],DISCO_RGB[(i>>1)%5],.7)}
+      g.putImageData(id,0,0)}
+    else{g.globalCompositeOperation='lighter';
+      g.fillStyle='rgba(201,155,255,.16)';for(let i=HL.nl;i<nl;i++){if((i&1)!==L)continue;const t=HL.ol[i];g.fillRect((t%n2)*k,((t/n2)|0)*k,k,k)}
+      for(let i=HL.np;i<np;i++){if((i&1)!==L)continue;const p=HL.op[i];g.fillStyle=DISCO[(i>>1)%5];g.globalAlpha=.7;g.fillRect(p%D,(p/D)|0,1,1)}g.globalAlpha=1;
+      g.globalCompositeOperation='source-over'}}
+  HL.np=np;HL.nl=nl;haloGlow()}
+function drawHalo(g,z,night){if(FXLITE||!S||(!(S.petals>0)&&!(S.lat>0)))return;
+  if(HL.key!==haloKey())haloInit();
+  if(performance.now()-HL.at>400){HL.at=performance.now();haloPaint()}
+  const sx=w2sx(CX),sy=w2sy(CY),sc=z/HL.k,D=HL.D*sc;if(sx+D/2<0||sy+D/2<0||sx-D/2>VW||sy-D/2>VH)return;
+  // beads read as sparkles close up and fade as the field fills; the glow carries the light from afar
+  // brightness tops out at a gentle tint however much is in orbit: the denser the light, the lower its alpha
+  const fill=Math.min(1,(HL.np*.7+HL.nl*HL.k*HL.k*.16)/HL.op.length),bead=sc<1.1?0:Math.min(1,(sc-1.1)/1.5)*(1-Math.min(.9,fill*1.5)),glow=(.55+.45*night)*Math.min(1,.3/(fill+.04));
+  g.save();g.globalCompositeOperation='lighter';
+  for(let L=0;L<2;L++){const tw=.75+.25*Math.sin(S.time*1.2+L*2.9);g.save();g.translate(sx,sy);g.rotate((L?-1:1)*S.time*.01+L*1.7);
+    g.imageSmoothingEnabled=true;g.globalAlpha=glow*tw;g.drawImage(HL.gl[L],-D/2,-D/2,D,D);
+    if(bead>0){g.imageSmoothingEnabled=sc<2.5;g.globalAlpha=(.25+.25*night)*bead*tw;g.drawImage(HL.cv[L],-D/2,-D/2,D,D)}
+    g.restore()}
+  g.restore()}
 function glowSpr(col){
   if(glowCache[col])return glowCache[col];
   const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createRadialGradient(64,64,0,64,64,64);
@@ -3016,6 +3063,7 @@ function render(rdt){
   for(const [x,y,r,col,a] of GL){const R=r*z,sx=w2sx(x),sy=w2sy(y);if(sx<-R||sy<-R||sx>VW+R||sy>VH+R)continue;g.globalAlpha=Math.min(1,a*gm);g.drawImage(glowFor(col,R*2),sx-R,sy-R,R*2,R*2)}
   g.globalAlpha=1;
   // Halo reflections: petals in orbit throw drifting mirror-ball light across the moon
+  drawHalo(g,z,night);
   const np=FXLITE?0:Math.min(PHOTO?900:220,Math.floor(S.petals*1.6));
   if(np){const L=mapLim(),amp=.13+.17*night+Math.min(.1,S.petals/2000),fr=v=>{const q=Math.sin(v)*43758.5453;return q-Math.floor(q)};
     for(let i=0;i<np;i++){const h1=fr(i*12.9898+1),h2=fr(i*78.233+2),h3=fr(i*37.719+3),rad=5+h1*L*1.15,a=h2*6.283+S.time*.03,x=CX+Math.cos(a)*rad,y=CY+Math.sin(a)*rad*.92,sx=w2sx(x),sy=w2sy(y),RR=z*(1.1+h3*2.4);
