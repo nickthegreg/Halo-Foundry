@@ -1,6 +1,14 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:125,date:'2026-12-17',title:'A better first visit',items:[
+    'New players get one clear choice: <strong>Play</strong>, or <strong>I already have a game</strong> to sign in, move from the old address, or load a file or code.',
+    'A hands-on tutorial coach replaces the wall of text. It glows on the button to tap and rings the spot to tap on the moon (with an arrow when it’s off screen), turns your drill and smelter to face the Core, and moves on as you go. Later it helps set up your first Fabricators and points out machines that have been stuck a while. Tap ✕ to hide it.',
+    'New games lay conveyors in <strong>Route</strong> mode: tap the start, tap the end, and the conveyor finds its own way.',
+    'The menu and title screen now show where your game is saved. After your first goal, you’re asked once whether to sign in, so your game is safe on every device.',
+    'Saves is simpler: your account comes first, with Sign in and Create account tabs; cloud codes, files, save codes and backups sit under <strong>More ways to move your game</strong>.',
+    'Signing in on a new phone or computer loads your game straight away.'
+  ]},
   {n:124,date:'2026-12-16',title:'Accounts, and a new home',items:[
     'Halo Foundry’s new home is halofoundry.io. When it opens, the old address offers to move your whole game across with one tap: every slot, runes, challenge wins, blueprints and settings.',
     'Accounts: in Menu → Settings → Saves, sign in with Google or with an email and password. Your game then saves to your account every few minutes, and signing in on another device picks it up. If two devices both changed it, you choose which to keep.',

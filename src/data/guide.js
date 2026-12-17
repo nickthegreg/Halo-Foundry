@@ -1,12 +1,41 @@
 // Player guide: the welcome steps, How to play and the FAQ. Plain text and simple tags only.
 
-// First five minutes: shown on the welcome card
+// First five minutes: the steps How to play starts with (the coach walks a new player through them on the moon)
 export const FIRST_STEPS=[
   'Pick the <strong>Drill</strong> in the bottom bar and tap beside an ore patch. Orange is ferrite, green is cuprite.',
-  'Put a <strong>Smelter</strong> nearby, then pick <strong>Conveyor</strong> and drag from the drill’s bright edge to the smelter.',
-  'Drag another conveyor from the smelter’s bright edge to the <strong>Core</strong>, the glowing building in the middle.',
+  'Put a <strong>Smelter</strong> where the drill’s bright edge points. Smelters turn ore into ingots.',
+  'Pick <strong>Conveyor</strong>, tap the smelter, then tap the <strong>Core</strong>, the glowing building in the middle. The conveyor finds its own way.',
   'Watch the goal at the top of the screen fill up. Finish it and new machines unlock.'
 ];
+
+// The tutorial coach: one line at a time above the building bar, with a glowing marker on the button or spot to tap
+export const COACH={
+  pickDrill:'Tap <b>Drill</b> in the bar below to start mining.',
+  pickDrill2:'Iron is on its way. Now copper: pick <b>Drill</b> again.',
+  placeDrill:'Tap the glowing spot on the {ore} ore. A drill digs the ore around it and pushes it out of its bright edge.',
+  ore:{ferrite:'orange <b>ferrite</b>',cuprite:'green <b>cuprite</b>'},
+  pickSmelter:'Now tap <b>Smelter</b>. It turns ore into ingots.',
+  placeSmelter:'Tap the glowing tile, right where the drill’s bright edge points.',
+  pulse:' A pulse of light from the Core is on its way to build it.',
+  pickBelt:'Now tap <b>Conveyor</b> to carry the ingots to the Core.',
+  routeA:'Tap the <b>Smelter</b>, then tap the <b>Core</b>. The conveyor finds its own way.',
+  routeB:'Now tap the <b>Core</b>, the glowing hexagon.',
+  drag:'Drag from the glowing tile to the <b>Core</b>.',
+  short:'This conveyor stops short of the Core. Pick <b>Conveyor</b> and carry it on from the glowing tile.',
+  wait:'Ingots are on their way. Each one that reaches the Core fills a counter at the top.',
+  other:'Lead the ore into a <b>Smelter</b>, then its ingots to the <b>Core</b>.',
+  both:'Both lines are running. Fill both counters at the top to finish your first goal.',
+  goal:'<b>Goal {n} of {t}:</b> {b}',
+  unl:'<b>{g}</b> unlocked {list}. Tap {one} in the bar to see what it does.',
+  fab:'Pick <b>Fabricator</b>. It turns ingots into parts: you need one making <b>gears</b> (from iron) and one making <b>wire</b> (from copper).',
+  fabPlace:'Tap open ground near a Smelter to place it, then feed it ingots by conveyor and run its bright edge to the Core.',
+  fabRec:'Tap the glowing Fabricator to choose what it makes.',
+  fabRecPick:'Pick <b>Inspect</b>, then tap the glowing Fabricator to choose what it makes.',
+  fabBoth:'Now a second Fabricator for {k}. Each one needs its own line of ingots.',
+  starve:'This {n} is waiting for its inputs. Run a conveyor into it from a machine that makes what it needs.',
+  block:'This {n} is stuck: its output has nowhere to go. Run a conveyor from its bright edge to the Core.',
+  dry:'This drill’s patch has run dry. Remove it (you get its cost back) and drill fresh ore.'
+};
 
 // How to play: sections of [title, lines]
 export const HOWTO=[
@@ -17,7 +46,7 @@ export const HOWTO=[
   ['Building',[
     'Pick a building in the bottom bar, then tap the ground. It appears as a <strong>blueprint</strong>, and the Core sends out a pulse of light to build it.',
     'Every machine pushes its output out of its <strong>bright edge</strong> and takes inputs on its other sides. Turn it with the round arrow button before you place it.',
-    'With <strong>Conveyor</strong> picked, drag a finger to lay a line. Dragging across another conveyor adds a Crossing so the two lines don’t mix.',
+    'With <strong>Conveyor</strong> picked, the button beside the bar switches how you lay it: <strong>Route</strong> (tap the start, then the end, and it finds its own way), <strong>Line</strong> (drag one straight line) or <strong>Free</strong> (it follows your finger). Crossing another conveyor adds a Crossing so the two lines don’t mix.',
     'Tap any building with <strong>Inspect</strong> to see what it’s doing, change its recipe or remove it. Removing gives back everything it cost.'
   ]],
   ['Moving around',[
@@ -45,6 +74,7 @@ export const HOWTO=[
 
 // FAQ: [question, answer]
 export const FAQ=[
+  ['What do the glowing markers and the line above the bar mean?','That’s the tutorial coach. During the first goals it tells you one thing to do at a time: a glow on the button to tap in the bottom bar, and a ring on the spot to tap on the moon (or an arrow at the edge of the screen pointing the way; tap the arrow to go there). It moves on as you do each step, and later points out any machine that has been stuck for a while. Tap ✕ to hide it; Menu → Guide turns it back on.'],
   ['My machine has stopped. Why?','Tap it with Inspect: the coloured line under its name says why. Nearly always it’s one of three things. It’s <strong>missing an input</strong> (check what the recipe needs), its <strong>output has nowhere to go</strong> (the conveyor ahead is full, or nothing is at its bright edge), or the grid is <strong>short of power</strong>. Menu → Factory can also mark bottlenecks on the map.'],
   ['Everything is running slowly.','You’re using more power than you make. The power bar at the top left turns red and every machine slows by the same share. Build more generators, or remove machines you don’t need. Solar drops at night, so a factory that’s fine by day can crawl after dark.'],
   ['Which way does a machine face?','Its bright edge is its output. Inputs can come in on any other side. Conveyors show their direction with moving arrows. Use the round arrow button to turn a building before placing it.'],
@@ -64,7 +94,7 @@ export const FAQ=[
   ['What are Moon objectives?','Three goals rolled for each moon, shown in Progress → Goals. Each one you finish adds 15% to the Starseeds you earn when you leave, and all three add another 15%.'],
   ['Does the factory run while I’m away?','Yes, at a reduced rate: 20% of your recent output for up to 8 hours to begin with. Night shift and Long haul in Menu → Factory raise both.'],
   ['What are Dense, Packed and Crystal items?','From your third ascension, the Starseed shop sells Compression. A machine or drill set to Dense takes 5 times the inputs and makes one dense item that counts as 2, so one conveyor carries twice as much. Packed goes further: 20 in, worth 4. Crystal, Compression’s third level, goes furthest: 64 in, worth 8, and machines take 3.4× as long. Every machine accepts compressed items by their worth. Taking the Low-gravity road makes Dense the minimum; twice makes it Packed, three times Crystal.'],
-  ['How do I move my save or keep it safe?','Menu → Settings → Saves. The easiest way is an <strong>account</strong> (at halofoundry.io): sign in with Google or an email and password, and your game saves to your account every few minutes; sign in on any other device to pick it up. Without an account, <strong>Cloud code</strong> gives you a private 20-character code and then saves to the cloud every few minutes while you play; enter the code on another device to play there (if both devices change the game, you choose which version to keep). <strong>Save to a file</strong> and <strong>Load a file</strong> work on any device without the cloud. The game also keeps its own <strong>automatic backups</strong>: one when you open it, one every hour you play and one before every Voyage and Supernova, the last 8 of them. Every one of these holds everything: all three slots, runes, challenge wins, daily bests, blueprints and settings. Loading always makes a backup of what was there first. There are three save slots on the title screen (Menu → Settings → Main menu), plus a Daily moon everyone shares and Challenges with their own Relics.'],
+  ['How do I move my save or keep it safe?','Your game saves on this device by itself as you play. To keep it safe and play on other devices, <strong>sign in</strong>: open the menu and tap the save line at the top (or Settings → Saves), then sign in with Google or an email and password. From then on your game saves to your account every few minutes and whenever you leave; sign in on any other device to pick it up. The menu always shows where your game is saved. Under <strong>More ways to move your game</strong>: <strong>Cloud code</strong> gives you a private 20-character code and then saves to the cloud every few minutes while you play; enter the code on another device to play there (if both devices change the game, you choose which version to keep). <strong>Save to a file</strong> and <strong>Load a file</strong> work on any device without the cloud. The game also keeps its own <strong>automatic backups</strong>: one when you open it, one every hour you play and one before every Voyage and Supernova, the last 8 of them. Every one of these holds everything: all three slots, runes, challenge wins, daily bests, blueprints and settings. Loading always makes a backup of what was there first. There are three save slots on the title screen (Menu → Settings → Main menu), plus a Daily moon everyone shares and Challenges with their own Relics.'],
   ['What is a Voyage?','The tier above Ascending. From your second ascension the Starseed shop sells the Starship plans for 300,000 Starseeds. Then you build the Starship, a 5×5 megaproject with five belt-fed stages (Iridium from asteroids, Fusion cells, Quantum chips, Lattice cores and composite). When it’s finished, Powers → Ascension → Voyage lets you choose a road (a gentler Heavy world, or a much harder Low-gravity moon where everything runs Dense, for double rewards) and start the whole game over. You keep Relics, Starlight (unspent points and perks), achievements and blueprints; Starseeds, the Starseed shop, Nova and Commander reset. You get <strong>Starcharts</strong> (the cube root of the Starseeds earned since your last Voyage, counting the ones you’d get by Ascending from the moon you leave, plus up to 20 more from Iridium delivered, each costing more than the last) to spend in the Helm on big permanent multipliers, road mastery, better Relics and head starts, and every Voyage adds +50% to all Starseeds you earn afterwards. Roads stack: every road you take stays with you on later Voyages, and taking the same road again doubles it up.'],
   ['How does the Fusion Reactor work?','It’s the biggest single power source: 1 GW, before your power bonuses, from one Fusion cell every 20 seconds. Fusion cells come from Helium-3 and Heavy metal, which the Deep Core Bore brings up, so a Bore at the heart feeds one or two reactors. It has to be lit first: lighting it draws 200 MW for 20 seconds, so keep spare power around. If it runs out of cells it cools within a few seconds and has to be lit again, so keep its supply steady.'],
   ['The game feels slow. What can I do?','Open Menu → Settings → Performance. Light effects cut the sparkles, launch trails and halo reflections, which helps most on phones and with lots of Launch Rings. Turn on the frame-rate readout to see how fast the game is running: green is smooth, yellow is a little slow, red is struggling. Zooming in a bit also helps on very large factories.'],

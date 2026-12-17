@@ -273,3 +273,26 @@ input.field:focus{outline:2px solid var(--gold,#f3c25a);outline-offset:1px}
 .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:8px 0;min-height:40px;cursor:pointer}
 .gsi{display:flex;justify-content:center;min-height:44px;margin:6px 0 2px}
 details.acmore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}details.acmore summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+/* Tutorial coach: a glow on the button to tap, a ring on the spot, an edge arrow when the spot is off screen */
+@keyframes coachGlow{0%,100%{box-shadow:inset 0 0 0 2px var(--sun),0 0 0 0 rgba(243,194,90,.55)}50%{box-shadow:inset 0 0 0 2px var(--sun),0 0 0 8px rgba(243,194,90,0)}}
+.tool.coach,.goal.coach{animation:coachGlow 1.4s ease-out infinite;color:var(--text)}
+#coachMark{position:fixed;left:0;top:0;box-sizing:border-box;z-index:9;pointer-events:none;border-radius:50%;border:3px solid var(--sun);box-shadow:0 0 18px rgba(243,194,90,.7),inset 0 0 14px rgba(243,194,90,.45);animation:coachRing 1.2s ease-in-out infinite}
+#coachMark.dim{border-style:dashed;opacity:.6;animation:none}
+@keyframes coachRing{0%,100%{scale:1;opacity:1}50%{scale:1.18;opacity:.7}}
+#coachArrow{position:fixed;left:0;top:0;z-index:11;width:48px;height:48px;border-radius:50%;background:var(--sun);color:var(--sun-ink);display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 0 4px rgba(243,194,90,.25)}
+#coachArrow svg{width:26px;height:26px}
+.tip .tipx{pointer-events:auto;float:right;margin:-4px -6px 0 8px;width:30px;height:30px;border-radius:50%;color:var(--muted);font-size:14px;display:grid;place-items:center}
+.tip .tipx:hover{color:var(--text);background:var(--raise)}
+body.photo #coachMark,body.photo #coachArrow{display:none}
+/* First screen and sign-in */
+.first .pitch{font-size:17px;line-height:1.45;margin:6px 0 4px}
+.first .big{min-height:56px;font-size:17px}
+.first .note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:2px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:6px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.savestat{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:14px;line-height:1.3;margin:2px 0 4px}
+.savestat .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#ffb25a;box-shadow:0 0 8px rgba(255,178,90,.6)}
+.savestat.ok .dot{background:#6fe0a0;box-shadow:0 0 8px rgba(111,224,160,.6)}
+.savestat span{flex:1;min-width:0}.savestat b{font-weight:600}.savestat .go{flex:none;color:var(--sun);font-weight:600}
+.pwrow{position:relative}.pwrow .show{position:absolute;right:6px;top:6px;height:34px;padding:0 10px;border-radius:9px;color:var(--muted);font-size:13px}
+#acctBox .seg.tabs{margin:4px 0 10px}
+.pwrow input.field{padding-right:68px}
