@@ -31,10 +31,11 @@ home answers, offers each player a one-tap move of everything they have.
 
 Don't add the custom domain to GitHub Pages: it would redirect the old address and strand players' saves there.
 
-**1. The site (Cloudflare Pages)**
-Workers & Pages → Create → Pages → Connect to Git → pick `nickthegreg/Halo-Foundry`.
-Framework preset: None. Build command: `npm run site`. Build output directory: `_site`. Save and deploy.
-Then the project's **Custom domains → Set up a custom domain → `halofoundry.io`** (and `www.halofoundry.io` if you like).
+**1. The site (a static Worker built from Git)**
+Workers & Pages → Create → Import a repository → pick `nickthegreg/Halo-Foundry`. Project name `halo-foundry` (it must
+match `wrangler.jsonc`). Build command: `npm run site`. Deploy command: `npx wrangler deploy`. Deploy.
+Then the Worker's **Domains** (Settings → Domains & Routes) **→ Add → Custom domain → `halofoundry.io`**.
+(A Pages project works too: build command `npm run site`, output directory `_site`.)
 
 **2. The database**
 D1 → `halo-daily` → Console: paste the whole of `schema.sql` and run it (every statement is `IF NOT EXISTS`, so running it

@@ -1,0 +1,8 @@
+// The game's home, halofoundry.io: a static-assets Worker deployed by Cloudflare's Git integration (Workers Builds).
+// Build command: npm run site   Deploy command: npx wrangler deploy
+// The API is a separate Worker (server/worker.js, "halo-daily"), pasted into the dashboard.
+{
+  "name": "halo-foundry",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./_site" }
+}
