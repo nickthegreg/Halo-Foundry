@@ -1,6 +1,10 @@
 // Player-facing update notes, newest first. Bump `n` for every update worth announcing:
 // players who have seen an older `n` get a "What's new" card the next time they open the game.
 export const CHANGELOG=[
+  {n:126,date:'2026-12-17',title:'Halo light, your way',items:[
+    'The drifting mirror-ball spots are gone: the halo light over the moon now shows your petals and Lattice cores on its own.',
+    'Menu → Settings → <strong>Halo light</strong> turns that glow on or off.'
+  ]},
   {n:125,date:'2026-12-17',title:'A better first visit',items:[
     'New players get one clear choice: <strong>Play</strong>, or <strong>I already have a game</strong> to sign in, move from the old address, or load a file or code.',
     'A hands-on tutorial coach replaces the wall of text. It glows on the button to tap and rings the spot to tap on the moon (with an arrow when it’s off screen), turns your drill and smelter to face the Core, and moves on as you go. Later it helps set up your first Fabricators and points out machines that have been stuck a while. Tap ✕ to hide it.',

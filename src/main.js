@@ -37,7 +37,7 @@ const PARTS=[];
 // spawns past PART_HARD. Launch Rings only send up a visible petal when it's on screen and fewer than LAUNCH_VIS are flying.
 const PART_SOFT=2400,PART_HARD=4000,LAUNCH_VIS=240,TRAIL_N=1700;let PCNT=0,PCNT0=0;
 // Settings → Performance: Light effects (fewer sparkles, no trails or halo reflections) and a frame-rate readout
-let FXLITE=false,SHOWFPS=false;try{FXLITE=localStorage.getItem('halo-foundry-fx')==='lite';SHOWFPS=localStorage.getItem('halo-foundry-fps')==='1'}catch(_){}
+let FXLITE=false,SHOWFPS=false,HALOOFF=false;try{FXLITE=localStorage.getItem('halo-foundry-fx')==='lite';HALOOFF=localStorage.getItem('halo-foundry-halolight')==='off';SHOWFPS=localStorage.getItem('halo-foundry-fps')==='1'}catch(_){}
 // Photo mode (testers, Settings): lifts every effect budget, draws belt items in full at any zoom, renders at the
 // screen's full pixel density and can hide the HUD, so clips and screenshots look their best. It ends on its timer.
 let PHOTO=null,SHOT=0,PHOTO_CLEAN=true;
@@ -3002,7 +3002,7 @@ function haloPaint(){const np=Math.min(HL.op.length,Math.floor(S.petals||0)),nl=
       for(let i=HL.np;i<np;i++){if((i&1)!==L)continue;const p=HL.op[i];g.fillStyle=DISCO[(i>>1)%5];g.globalAlpha=.7;g.fillRect(p%D,(p/D)|0,1,1)}g.globalAlpha=1;
       g.globalCompositeOperation='source-over'}}
   HL.np=np;HL.nl=nl;haloGlow()}
-function drawHalo(g,z,night){if(FXLITE||!S||(!(S.petals>0)&&!(S.lat>0)))return;
+function drawHalo(g,z,night){if(FXLITE||HALOOFF||!S||(!(S.petals>0)&&!(S.lat>0)))return;
   if(HL.key!==haloKey())haloInit();
   if(performance.now()-HL.at>400){HL.at=performance.now();haloPaint()}
   const sx=w2sx(CX),sy=w2sy(CY),sc=z/HL.k,D=HL.D*sc;if(sx+D/2<0||sy+D/2<0||sx-D/2>VW||sy-D/2>VH)return;
@@ -3074,13 +3074,8 @@ function render(rdt){
   const gm=.55+.6*night;
   for(const [x,y,r,col,a] of GL){const R=r*z,sx=w2sx(x),sy=w2sy(y);if(sx<-R||sy<-R||sx>VW+R||sy>VH+R)continue;g.globalAlpha=Math.min(1,a*gm);g.drawImage(glowFor(col,R*2),sx-R,sy-R,R*2,R*2)}
   g.globalAlpha=1;
-  // Halo reflections: petals in orbit throw drifting mirror-ball light across the moon
+  // Halo light: petals and Lattice cores in orbit tint the moon (Settings → Halo light)
   drawHalo(g,z,night);
-  const np=FXLITE?0:Math.min(PHOTO?900:220,Math.floor(S.petals*1.6));
-  if(np){const L=mapLim(),amp=.13+.17*night+Math.min(.1,S.petals/2000),fr=v=>{const q=Math.sin(v)*43758.5453;return q-Math.floor(q)};
-    for(let i=0;i<np;i++){const h1=fr(i*12.9898+1),h2=fr(i*78.233+2),h3=fr(i*37.719+3),rad=5+h1*L*1.15,a=h2*6.283+S.time*.03,x=CX+Math.cos(a)*rad,y=CY+Math.sin(a)*rad*.92,sx=w2sx(x),sy=w2sy(y),RR=z*(1.1+h3*2.4);
-      if(sx<-RR||sy<-RR||sx>VW+RR||sy>VH+RR)continue;g.globalAlpha=amp*(.55+.45*Math.sin(S.time*1.6+i*2.1));g.drawImage(glowSpr(DISCO[i%5]),sx-RR,sy-RR,RR*2,RR*2)}
-    g.globalAlpha=1}
   for(const p of S.pulses){
     g.lineCap='round';g.lineJoin='round';
     g.beginPath();p.pts.forEach((q,i)=>i?g.lineTo(w2sx(q[0]),w2sy(q[1])):g.moveTo(w2sx(q[0]),w2sy(q[1])));g.strokeStyle='rgba(127,240,208,.10)';g.lineWidth=Math.max(1,z*.06);g.stroke();
@@ -3742,7 +3737,9 @@ function showMenu(){
   else h=`<div class="sec-label">Play time</div><p>This save: <strong>${fmtDur(playTime(CUR))}</strong> · all saves: <strong>${fmtDur(playTime())}</strong><br><span class="desc">Time with the game open, not counting offline progress. This moon has run for ${fmtDur(S.time||0)} of game time.</span></p>
   <div class="sec-label">Art</div><div class="seg"><button data-art="0" class="${ARTON?'':'on'}">Classic</button><button data-art="1" class="${ARTON?'on':''}">Painted</button></div>
   <div class="sec-label">Performance</div><div class="seg"><button data-fx="full" class="${FXLITE?'':'on'}">Full effects</button><button data-fx="lite" class="${FXLITE?'on':''}">Light effects</button></div>
-  <p class="desc">Light effects cut down the sparkles, launch trails and halo reflections, for phones or slower computers.</p>
+  <p class="desc">Light effects cut down the sparkles, launch trails and halo light, for phones or slower computers.</p>
+  <div class="sec-label">Halo light</div><div class="seg"><button data-halolight="on" class="${HALOOFF?'':'on'}">On</button><button data-halolight="off" class="${HALOOFF?'on':''}">Off</button></div>
+  <p class="desc">The glow your petals and Lattice cores in orbit cast over the moon.</p>
   <div class="actions"><button class="btn${SHOWFPS?' primary':''}" data-showfps>Frame rate readout: ${SHOWFPS?'on':'off'}</button></div>
   <div class="sec-label">Ground</div><div class="seg">${BIOME_KEYS.map(k=>`<button data-biome="${k}" class="${BIOME===k?'on':''}">${BIOMES[k].n}</button>`).join('')}</div>
   <div class="sec-label">Sound</div>
@@ -3773,6 +3770,7 @@ elCard.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-close'))closeModal();
   else if(b.dataset.art){setArt(b.dataset.art==='1');sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
+  else if(b.dataset.halolight){HALOOFF=b.dataset.halolight==='off';try{localStorage.setItem('halo-foundry-halolight',HALOOFF?'off':'on')}catch(_){}sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.fx){FXLITE=b.dataset.fx==='lite';try{localStorage.setItem('halo-foundry-fx',FXLITE?'lite':'full')}catch(_){}sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
   else if(b.dataset.photo!=null&&testerOK()){photoStart(+b.dataset.photo,PHOTO_CLEAN)}
   else if(b.hasAttribute('data-photoclean')){PHOTO_CLEAN=!PHOTO_CLEAN;sfx('tick');const st=elCard.scrollTop;showMenu();elCard.scrollTop=st}
